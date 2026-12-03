@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -85,7 +86,7 @@ private fun AbuKenanApp() {
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, background = Ink, surface = Panel, onPrimary = Ink, onBackground = White, onSurface = White)) {
         Scaffold(
-            containerColor = Ink,
+            containerColor = Color.Transparent,
             bottomBar = {
                 NavigationBar(containerColor = Panel, contentColor = White) {
                     NavigationBarItem(selected = page == "الرئيسية", onClick = { page = "الرئيسية" }, icon = { Text("⌂", fontSize = 22.sp) }, label = { Text("البداية") })
@@ -95,7 +96,7 @@ private fun AbuKenanApp() {
                 }
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) {
+            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF07111F), Color(0xFF102A43), Color(0xFF0F172A)))).padding(padding)) {
                 if (page == "الرئيسية") HomeScreen(onOpen = { page = it })
                 else if (page == "الشركات") BrandScreen(onOpen = { page = it })
                 else if (page == "الأدوات") ToolsScreen(onOpen = { page = it })
