@@ -128,7 +128,9 @@ private fun HomePage(open: (String) -> Unit) {
     }
 }
 
-private fun readSocModel(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "غير متاح" else "غير متاح في هذا الإصدار من Android"\n\nprivate fun deviceInfo(): List<Pair<String,String>> = listOf(
+private fun readSocModel(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "غير متاح" else "غير متاح في هذا الإصدار من Android"
+
+private fun deviceInfo(): List<Pair<String,String>> = listOf(
     "الشركة" to Build.MANUFACTURER,
     "العلامة التجارية" to Build.BRAND,
     "الطراز" to Build.MODEL,
