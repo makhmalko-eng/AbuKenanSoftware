@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -53,7 +55,7 @@ private data class Tool(val title: String, val detail: String, val action: (() -
 @Composable
 private fun AbuKenanApp() {
     var page by remember { mutableStateOf("الرئيسية") }
-    val pages = listOf("الرئيسية", "معلومات الهاتف", "البطارية", "التخزين", "المعالج", "الحساسات", "الشركات", "الأكواد", "أدوات")
+    val pages = listOf("الرئيسية", "معلومات الهاتف", "البطارية", "التخزين", "المعالج", "الشبكة", "الحساسات", "الشركات", "الأكواد", "أدوات")
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Brown, surface = Card, onPrimary = Brown, onBackground = Beige, onSurface = Beige)) {
         Column(Modifier.fillMaxSize().background(Brown).padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(14.dp))
@@ -82,6 +84,7 @@ private fun AbuKenanApp() {
                 "البطارية" -> BatteryPage()
                 "التخزين" -> StoragePage()
                 "المعالج" -> CpuPage()
+                "الشبكة" -> NetworkPage()
                 "الحساسات" -> SensorsPage()
                 "الشركات" -> BrandsPage()
                 "الأكواد" -> CodesPage()
@@ -111,6 +114,7 @@ private fun HomePage(open: (String) -> Unit) {
             "البطارية" to "مستوى الشحن والحرارة والجهد والتيار عند توفرها",
             "التخزين" to "المساحة الكلية والمتاحة والمستخدمة",
             "المعالج" to "المعمارية والأنوية والترددات وبيانات الرسوميات",
+            "الشبكة" to "نوع الاتصال والإنترنت وخصائص الشبكة المتاحة",
             "الحساسات" to "قائمة الحساسات الموجودة في الجهاز",
             "الشركات" to "أدوات واختصارات رسمية حسب الشركة",
             "الأكواد" to "موسوعة أكواد موثقة مع شرح وتوافق",
@@ -206,6 +210,43 @@ private fun CpuPage() {
     val soc = readSocModel()
     val cpu = Build.HARDWARE
     InfoCard("مختبر المعالج", "الشريحة (SoC): $soc\nمنصة العتاد: $cpu\nعدد وحدات المعالجة التي يعلنها النظام: $cores\nمعمارية ABI: $abi\n\nملاحظة: قد لا يكشف Android اسم GPU أو تردد كل نواة أو اسم المعالج التجاري بدقة دون صلاحيات خاصة. لن نخمن هذه البيانات.")
+}
+
+
+private fun readNetworkInfo(context: Context): String {
+    val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    val network = manager.activeNetwork
+        ?: return "حالة الاتصال: لا يوجد اتصال نشط حاليا\\nتحقق من Wi-Fi أو بيانات الهاتف."
+    val caps = manager.getNetworkCapabilities(network)
+        ?: return "تعذر قراءة خصائص الاتصال الحالي."
+    val transports = mutableListOf<String>()
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports += "Wi-Fi"
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports += "شبكة الهاتف"
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transports += "Ethernet"
+    if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) transports += "VPN"
+    if (transports.isEmpty()) transports += "غير محدد"
+    val internet = if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) "متاح نظريا" else "غير معلن"
+    val validated = if (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)) "نعم" else "لا / لم يتم التحقق"
+    val metered = if (manager.isActiveNetworkMetered) "نعم" else "لا"
+    val vpn = if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) "مكتشف" else "غير مكتشف"
+    return "نوع الاتصال: ${transports.joinToString(" + ")}\\nالإنترنت: $internet\\nتم التحقق من الوصول للإنترنت: $validated\\nالاتصال محسوب البيانات: $metered\\nVPN: $vpn\\n\\nملاحظة: Android لا يسمح للتطبيق العادي بقراءة كل تفاصيل الشبكة أو قوة إشارة الشريحة بدقة على جميع الأجهزة."
+}
+
+@Composable
+private fun NetworkPage() {
+    val ctx = LocalContext.current
+    var value by remember { mutableStateOf(readNetworkInfo(ctx)) }
+    Column {
+        InfoCard("فحص الشبكة والاتصال", value)
+        Button(onClick = { value = readNetworkInfo(ctx) },
+            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Brown)) {
+            Text("إعادة الفحص")
+        }
+        Spacer(Modifier.height(8.dp))
+        UtilityButton("فتح إعدادات الشبكة", "إدارة Wi-Fi وبيانات الهاتف") {
+            ctx.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+        }
+    }
 }
 
 @Composable
