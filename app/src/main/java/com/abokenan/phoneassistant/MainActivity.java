@@ -62,7 +62,8 @@ public class MainActivity extends Activity {
         addInfoCard("الشاشة", displayInfo(), "دقة وكثافة الشاشة");
 
         addSection("مختبر الشبكات", "اختصارات آمنة إلى إعدادات أندرويد المتاحة");
-        addAction("فحص الشبكة الشامل", "SIM • المشغل • نوع الشبكة • التجوال • التغطية", this::showCellularDiagnostics);\n        addAction("حالة الاتصال", "فحص اتصال الإنترنت وWi-Fi وبيانات الهاتف", this::showNetwork);
+        addAction("فحص الشبكة الشامل", "SIM • المشغل • نوع الشبكة • التجوال • التغطية", this::showCellularDiagnostics);
+        addAction("حالة الاتصال", "فحص اتصال الإنترنت وWi-Fi وبيانات الهاتف", this::showNetwork);
         addAction("إعدادات نقاط الوصول APN", "إدارة أسماء نقاط الوصول", () -> openSettings(Settings.ACTION_APN_SETTINGS));
         addAction("شبكة الهاتف وSIM", "إعدادات شبكة الجوال", () -> openSettings(Settings.ACTION_NETWORK_OPERATOR_SETTINGS));
         addAction("الشبكة والإنترنت", "Wi-Fi والاتصالات", () -> openSettings(Settings.ACTION_WIRELESS_SETTINGS));
