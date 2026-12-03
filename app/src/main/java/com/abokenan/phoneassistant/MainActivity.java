@@ -182,11 +182,11 @@ public class MainActivity extends Activity {
             String network = networkType(tm.getDataNetworkType());
             String roaming = tm.isNetworkRoaming() ? "نعم" : "لا";
             String report = "حالة SIM: " + sim
-                    + "\\nمشغل الشبكة: " + operator
-                    + "\\nنوع بيانات الشبكة: " + network
-                    + "\\nالتجوال: " + roaming
-                    + "\\nحالة قفل SIM/الشبكة: لا توفر واجهة أندرويد العامة حكماً موثوقاً على فتح القفل الرسمي أو إعادة القفل (Relock)."
-                    + "\\nملاحظة: قد تختلف البيانات حسب الشريحة والشركة وإصدار النظام.";
+                    + "\nمشغل الشبكة: " + operator
+                    + "\nنوع بيانات الشبكة: " + network
+                    + "\nالتجوال: " + roaming
+                    + "\nحالة قفل SIM/الشبكة: لا توفر واجهة أندرويد العامة حكماً موثوقاً على فتح القفل الرسمي أو إعادة القفل (Relock)."
+                    + "\nملاحظة: قد تختلف البيانات حسب الشريحة والشركة وإصدار النظام.";
             showDiagnostic(report);
             if (Build.VERSION.SDK_INT >= 29) {
                 try {
@@ -194,8 +194,8 @@ public class MainActivity extends Activity {
                         @Override public void onSignalStrengthsChanged(SignalStrength s) {
                             tm.listen(this, PhoneStateListener.LISTEN_NONE);
                             String signal = "مستوى الإشارة: " + s.getLevel() + "/4";
-                            if (Build.VERSION.SDK_INT >= 29) signal += "\\nقوة الإشارة التقريبية: " + s.getDbm() + " dBm";
-                            showDiagnostic(report + "\\n" + signal);
+                            
+                            showDiagnostic(report + "\n" + signal);
                         }
                     }, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS);
                 } catch (SecurityException ignored) {}
