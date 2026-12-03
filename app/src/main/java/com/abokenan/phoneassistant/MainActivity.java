@@ -15,18 +15,20 @@ import android.telephony.PhoneStateListener;
 import android.telephony.SignalStrength;
 import android.content.pm.PackageManager;
 import java.io.File;
+import java.io.InputStream;
+import java.io.FileOutputStream;
 
 public class MainActivity extends Activity {
     private LinearLayout page;
     private int white = 0xFFF3F6FC;
     private int muted = 0xFF9EABC0;
-    private int panel = 0xFF18243A;
-    private int accent = 0xFF55C6B3;
+    private int panel = 0xFF20232A;
+    private int accent = 0xFFFF8A00;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().setStatusBarColor(0xFF101827);
-        getWindow().setNavigationBarColor(0xFF101827);
+        getWindow().setStatusBarColor(0xFF101114);
+        getWindow().setNavigationBarColor(0xFF101114);
         getWindow().getDecorView().setSystemUiVisibility(0);
         buildScreen();
     }
@@ -34,7 +36,7 @@ public class MainActivity extends Activity {
     private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(0xFF101827);
+        scroll.setBackgroundColor(0xFF101114);
         page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(18), dp(22), dp(18), dp(30));
@@ -44,7 +46,10 @@ public class MainActivity extends Activity {
         TextView brand = text("ABO.KENAN", 13, accent, true);
         brand.setGravity(Gravity.CENTER);
         page.addView(brand, match());
-        TextView title = text("مركز أدوات الهاتف", 26, white, true);
+        TextView arabicBrand = text("أبوكنان", 20, accent, true);
+        arabicBrand.setGravity(Gravity.CENTER);
+        page.addView(arabicBrand, match());
+        TextView title = text("مختبر برمجة أندرويد", 26, white, true);
         title.setGravity(Gravity.CENTER);
         title.setPadding(0, dp(7), 0, dp(4));
         page.addView(title, match());
@@ -52,6 +57,9 @@ public class MainActivity extends Activity {
         subtitle.setGravity(Gravity.CENTER);
         subtitle.setPadding(0, 0, 0, dp(20));
         page.addView(subtitle, match());
+
+        addSection("مختبر ملفات APK", "تحليل معلومات التطبيقات من ملف APK تختاره بنفسك");
+        addAction("تحليل ملف APK", "الحزمة • الإصدار • SDK • الصلاحيات المطلوبة", this::pickApkFile);
 
         addSection("لوحة الجهاز", "معلومات يقرأها التطبيق مباشرة من النظام");
         addInfoCard("الجهاز", Build.MANUFACTURER + " " + Build.MODEL,
@@ -78,7 +86,7 @@ public class MainActivity extends Activity {
         addAction("إعدادات الشاشة", "السطوع وحجم العرض", () -> openSettings(Settings.ACTION_DISPLAY_SETTINGS));
         addAction("إعدادات الجهاز", "فتح إعدادات أندرويد العامة", () -> openSettings(Settings.ACTION_SETTINGS));
 
-        TextView foot = text("ABO.KENAN  •  الإصدار 1.1\nبعض المعلومات والخيارات تعتمد على الشركة المصنعة وإصدار أندرويد.", 12, muted, false);
+        TextView foot = text("ABO.KENAN  •  الإصدار 2.0\nبعض المعلومات والخيارات تعتمد على الشركة المصنعة وإصدار أندرويد.", 12, muted, false);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, dp(24), 0, 0);
         page.addView(foot, match());
@@ -137,6 +145,63 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams p = match();
         p.bottomMargin = dp(9);
         page.addView(c, p);
+    }
+
+    private static final int APK_PICK_REQUEST = 510;
+
+    private void pickApkFile() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/vnd.android.package-archive", "application/octet-stream"});
+        try { startActivityForResult(intent, APK_PICK_REQUEST); }
+        catch (Exception e) { Toast.makeText(this, "تعذر فتح مدير الملفات", Toast.LENGTH_LONG).show(); }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != APK_PICK_REQUEST || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        Uri uri = data.getData();
+        try {
+            File apk = new File(getCacheDir(), "selected-analysis.apk");
+            try (InputStream in = getContentResolver().openInputStream(uri);
+                 FileOutputStream out = new FileOutputStream(apk)) {
+                if (in == null) throw new java.io.IOException("تعذر قراءة الملف");
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+            }
+            android.content.pm.PackageInfo info = getPackageManager().getPackageArchiveInfo(
+                    apk.getAbsolutePath(), PackageManager.GET_PERMISSIONS);
+            if (info == null || info.applicationInfo == null) {
+                showDiagnostic("لم يتمكن أندرويد من قراءة الملف. تأكد أنه ملف APK صالح.");
+                return;
+            }
+            String appName = info.applicationInfo.loadLabel(getPackageManager()).toString();
+            String version = info.versionName == null ? "غير محدد" : info.versionName;
+            long versionCode = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
+            StringBuilder report = new StringBuilder();
+            report.append("اسم التطبيق: ").append(appName)
+                    .append("\\nاسم الحزمة: ").append(info.packageName)
+                    .append("\\nالإصدار: ").append(version)
+                    .append("\\nرقم الإصدار: ").append(versionCode)
+                    .append("\\nأقل إصدار أندرويد: ").append(info.applicationInfo.minSdkVersion)
+                    .append("\\nالإصدار المستهدف: ").append(info.applicationInfo.targetSdkVersion)
+                    .append("\\nحجم الملف: ").append(formatBytes(apk.length()))
+                    .append("\\n\\nالصلاحيات المطلوبة:");
+            if (info.requestedPermissions == null || info.requestedPermissions.length == 0) {
+                report.append("\\nلا توجد صلاحيات معلنة.");
+            } else {
+                int limit = Math.min(info.requestedPermissions.length, 35);
+                for (int i = 0; i < limit; i++) report.append("\\n• ").append(info.requestedPermissions[i]);
+                if (info.requestedPermissions.length > limit) report.append("\\n... وصلاحيات أخرى");
+            }
+            report.append("\\n\\nهذا تحليل معلومات الملف فقط، وليس فحصاً أمنياً يضمن خلو التطبيق من الضرر.");
+            new android.app.AlertDialog.Builder(this).setTitle("نتيجة تحليل APK")
+                    .setMessage(report.toString()).setPositiveButton("حسناً", null).show();
+        } catch (Exception e) {
+            showDiagnostic("تعذر تحليل الملف المحدد. جرّب ملف APK آخر.");
+        }
     }
 
     private void showNetwork() {
