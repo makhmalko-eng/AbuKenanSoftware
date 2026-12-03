@@ -182,21 +182,21 @@ public class MainActivity extends Activity {
             long versionCode = Build.VERSION.SDK_INT >= 28 ? info.getLongVersionCode() : info.versionCode;
             StringBuilder report = new StringBuilder();
             report.append("اسم التطبيق: ").append(appName)
-                    .append("\\nاسم الحزمة: ").append(info.packageName)
-                    .append("\\nالإصدار: ").append(version)
-                    .append("\\nرقم الإصدار: ").append(versionCode)
-                    .append("\\nأقل إصدار أندرويد: ").append(info.applicationInfo.minSdkVersion)
-                    .append("\\nالإصدار المستهدف: ").append(info.applicationInfo.targetSdkVersion)
-                    .append("\\nحجم الملف: ").append(formatBytes(apk.length()))
-                    .append("\\n\\nالصلاحيات المطلوبة:");
+                    .append("\nاسم الحزمة: ").append(info.packageName)
+                    .append("\nالإصدار: ").append(version)
+                    .append("\nرقم الإصدار: ").append(versionCode)
+                    .append("\nأقل إصدار أندرويد: ").append(info.applicationInfo.minSdkVersion)
+                    .append("\nالإصدار المستهدف: ").append(info.applicationInfo.targetSdkVersion)
+                    .append("\nحجم الملف: ").append(formatBytes(apk.length()))
+                    .append("\n\nالصلاحيات المطلوبة:");
             if (info.requestedPermissions == null || info.requestedPermissions.length == 0) {
-                report.append("\\nلا توجد صلاحيات معلنة.");
+                report.append("\nلا توجد صلاحيات معلنة.");
             } else {
                 int limit = Math.min(info.requestedPermissions.length, 35);
-                for (int i = 0; i < limit; i++) report.append("\\n• ").append(info.requestedPermissions[i]);
-                if (info.requestedPermissions.length > limit) report.append("\\n... وصلاحيات أخرى");
+                for (int i = 0; i < limit; i++) report.append("\n• ").append(info.requestedPermissions[i]);
+                if (info.requestedPermissions.length > limit) report.append("\n... وصلاحيات أخرى");
             }
-            report.append("\\n\\nهذا تحليل معلومات الملف فقط، وليس فحصاً أمنياً يضمن خلو التطبيق من الضرر.");
+            report.append("\n\nهذا تحليل معلومات الملف فقط، وليس فحصاً أمنياً يضمن خلو التطبيق من الضرر.");
             new android.app.AlertDialog.Builder(this).setTitle("نتيجة تحليل APK")
                     .setMessage(report.toString()).setPositiveButton("حسناً", null).show();
         } catch (Exception e) {
