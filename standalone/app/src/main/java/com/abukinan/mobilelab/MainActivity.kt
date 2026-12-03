@@ -141,11 +141,16 @@ private fun HomeScreen(onOpen: (String) -> Unit) {
         item {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Panel).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("أبوكنان", color = White, fontSize = 27.sp, fontWeight = FontWeight.Black)
+                    Text("مرحباً بك في", color = Muted, fontSize = 12.sp)
+                    Text("أبوكنان", color = White, fontSize = 29.sp, fontWeight = FontWeight.Black)
                     Text("للبرمجيات وخدمات الجوال", color = Cyan, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     Text("ABU KENAN  •  MOBILE LAB", color = Muted, fontSize = 10.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Text("مختبرك المتكامل لفحص الهاتف وخدمات الصيانة", color = White, fontSize = 12.sp, lineHeight = 17.sp)
                     Spacer(Modifier.height(10.dp))
-                    Text("مختبر أدوات الهاتف الذكي", color = White, fontSize = 13.sp)
+                    Button(onClick = { onOpen("معلومات الهاتف") }, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) {
+                        Text("ابدأ الآن  ←", fontWeight = FontWeight.Bold)
+                    }
                 }
                 AndroidMascot()
             }
@@ -202,18 +207,33 @@ private fun ToolCard(tool: Tool, modifier: Modifier = Modifier, onClick: () -> U
 
 private data class Brand(val name: String, val mark: String, val color: Color)
 private val brands = listOf(
-    Brand("Samsung", "S", Color(0xFF1687D9)), Brand("Xiaomi", "mi", Color(0xFFFF6900)),
-    Brand("Huawei", "H", Color(0xFFE53935)), Brand("Motorola", "M", Color(0xFF1976D2)),
+    Brand("Samsung", "SAMSUNG", Color(0xFF1687D9)), Brand("Xiaomi", "mi", Color(0xFFFF6900)),
+    Brand("Huawei", "HUAWEI", Color(0xFFE53935)), Brand("Motorola", "M", Color(0xFF1976D2)),
     Brand("Google Pixel", "G", Color(0xFF4285F4)), Brand("OnePlus", "1+", Color(0xFFEB0029)),
-    Brand("OPPO", "O", Color(0xFF1FAE65)), Brand("vivo", "v", Color(0xFF4169E1)),
-    Brand("realme", "r", Color(0xFFFFC400)), Brand("Sony", "S", Color(0xFF555B66)),
-    Brand("TECNO", "T", Color(0xFF00A7A7)), Brand("Infinix", "i", Color(0xFF1E8B78))
+    Brand("OPPO", "OPPO", Color(0xFF1FAE65)), Brand("vivo", "vivo", Color(0xFF4169E1)),
+    Brand("realme", "realme", Color(0xFFFFC400)), Brand("Sony", "SONY", Color(0xFF555B66)),
+    Brand("TECNO", "TECNO", Color(0xFF00A7A7)), Brand("Infinix", "INFINIX", Color(0xFF1E8B78))
 )
 
 @Composable
 private fun BrandLogo(brand: Brand, size: Int = 48) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(brand.color), contentAlignment = Alignment.Center) {
-        Text(brand.mark, color = Color.White, fontWeight = FontWeight.Black, fontSize = if (brand.mark.length > 1) 15.sp else 22.sp)
+    Box(
+        Modifier.size(size.dp).clip(RoundedCornerShape((size / 4).dp)).background(brand.color),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            brand.mark,
+            color = Color.White,
+            fontWeight = FontWeight.Black,
+            fontSize = when {
+                brand.mark.length >= 6 -> 7.sp
+                brand.mark.length >= 4 -> 9.sp
+                brand.mark.length > 1 -> 14.sp
+                else -> 23.sp
+            },
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
