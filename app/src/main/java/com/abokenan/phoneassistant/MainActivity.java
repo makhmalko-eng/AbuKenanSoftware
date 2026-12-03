@@ -67,6 +67,10 @@ public class MainActivity extends Activity {
         addAction("شبكة الهاتف وSIM", "إعدادات شبكة الجوال", () -> openSettings(Settings.ACTION_NETWORK_OPERATOR_SETTINGS));
         addAction("الشبكة والإنترنت", "Wi-Fi والاتصالات", () -> openSettings(Settings.ACTION_WIRELESS_SETTINGS));
 
+        addSection("اللغة والتعريب", "خيارات اللغة المتاحة حسب إصدار أندرويد");
+        addAction("تغيير لغة هذا التطبيق إلى العربية", "على Android 13 فما فوق إذا كانت الميزة مدعومة", this::openAppLanguageSettings);
+        addAction("إعدادات لغة الهاتف", "فتح إعدادات لغات النظام؛ يتطلب اختيار العربية يدوياً", () -> openSettings(Settings.ACTION_LOCALE_SETTINGS));
+
         addSection("أدوات النظام", "الوصول المباشر إلى صفحات الإعدادات");
         addAction("إعدادات البطارية", "إدارة استهلاك الطاقة", () -> openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS));
         addAction("معلومات التطبيقات", "إدارة التطبيقات المثبتة", () -> openSettings(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
@@ -270,6 +274,24 @@ public class MainActivity extends Activity {
     private String formatBytes(long bytes) {
         if (bytes >= 1024L*1024*1024) return String.format(java.util.Locale.US, "%.1f GB", bytes/(1024.0*1024*1024));
         return String.format(java.util.Locale.US, "%.0f MB", bytes/(1024.0*1024));
+    }
+
+
+    private void openAppLanguageSettings() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            try {
+                Intent i = new Intent("android.settings.APP_LOCALE_SETTINGS");
+                i.setData(Uri.parse("package:" + getPackageName()));
+                startActivity(i);
+                return;
+            } catch (Exception ignored) {}
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("لغة التطبيق")
+                .setMessage("هذا الإصدار لا يوفر صفحة مستقلة لتغيير لغة التطبيق. واجهة ABO.KENAN مضبوطة بالعربية، ويمكنك فتح إعدادات لغة الهاتف لاختيار العربية إذا كان النظام يدعمها.")
+                .setPositiveButton("إعدادات لغة الهاتف", (d, w) -> openSettings(Settings.ACTION_LOCALE_SETTINGS))
+                .setNegativeButton("إغلاق", null)
+                .show();
     }
 
     private void openSettings(String action) {
