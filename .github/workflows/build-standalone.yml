@@ -1,9 +1,8 @@
 name: Build Standalone AbuKenan APK
 on:
   push:
-    paths:
-      - 'standalone/**'
-      - '.github/workflows/build-standalone.yml'
+    branches:
+      - standalone-v2
   workflow_dispatch:
 permissions:
   contents: read
