@@ -124,6 +124,7 @@ private fun AndroidMascot(modifier: Modifier = Modifier) {
 
 @Composable
 private fun HomeScreen(onOpen: (String) -> Unit) {
+    val ctx = LocalContext.current
     val tools = listOf(
         Tool("معلومات الهاتف", "هوية الجهاز ومواصفاته", "▣", "معلومات الهاتف"),
         Tool("فحص البطارية", "الشحن والحرارة والجهد", "▰", "البطارية"),
@@ -155,8 +156,8 @@ private fun HomeScreen(onOpen: (String) -> Unit) {
                 Text(CONTACT, color = White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold)
                 Text("اضغط للاتصال أو نسخ الرقم", color = Muted, fontSize = 11.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { openDial() }, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) { Text("اتصال") }
-                    OutlinedButton(onClick = { copyText(LocalContext.current, CONTACT) }) { Text("نسخ الرقم", color = White) }
+                    Button(onClick = { openDial(ctx) }, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) { Text("اتصال") }
+                    OutlinedButton(onClick = { copyText(ctx, CONTACT) }) { Text("نسخ الرقم", color = White) }
                 }
             }
         }
@@ -522,6 +523,6 @@ private fun copyText(context: Context, value: String) {
     (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Abu Kenan", value))
 }
 
-private fun openDial() {
-    // Kept as a separate helper; caller supplies the actual context through the intent in the composable below.
+private fun openDial(context: Context) {
+    context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:$CONTACT")))
 }
