@@ -126,6 +126,7 @@ private fun AndroidMascot(modifier: Modifier = Modifier) {
 private fun HomeScreen(onOpen: (String) -> Unit) {
     val ctx = LocalContext.current
     val tools = listOf(
+        Tool("المساعد الذكي", "إرشاد فني وتشخيص أولي بالعربية", "✦", "المساعد الذكي"),
         Tool("معلومات الهاتف", "هوية الجهاز ومواصفاته", "▣", "معلومات الهاتف"),
         Tool("فحص البطارية", "الشحن والحرارة والجهد", "▰", "البطارية"),
         Tool("المعالج والذاكرة", "SoC وRAM والأنوية", "◉", "المعالج"),
@@ -292,6 +293,7 @@ private fun ScreenRouter(page: String, onBack: () -> Unit) {
             Text(page, color = White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         }
         when {
+            page == "المساعد الذكي" -> AssistantScreen()
             page == "معلومات الهاتف" -> DeviceScreen()
             page == "البطارية" -> BatteryScreen()
             page == "التخزين" -> StorageScreen()
@@ -305,6 +307,61 @@ private fun ScreenRouter(page: String, onBack: () -> Unit) {
             page.startsWith("شركة:") -> BrandToolsScreen(page.removePrefix("شركة: ").trim())
             else -> InfoListScreen(listOf(Info("القسم", page), Info("الحالة", "سيتم إظهار الأدوات المتوافقة مع إمكانيات الجهاز")))
         }
+    }
+}
+
+@Composable
+private fun AssistantScreen() {
+    data class ChatLine(val text: String, val fromUser: Boolean)
+    var input by remember { mutableStateOf("") }
+    var messages by remember {
+        mutableStateOf(listOf(ChatLine("مرحباً بك في مساعد أبوكنان. أستطيع إرشادك إلى معلومات الهاتف، البطارية، الشبكة، إعدادات اللغة، وأدوات ADB. اكتب سؤالك باختصار.", false)))
+    }
+    fun answer(question: String): String {
+        val q = question.lowercase()
+        return when {
+            listOf("معالج", "cpu", "soc", "رام", "ذاكرة").any { q.contains(it) } ->
+                "افتح «معلومات الهاتف» ثم «المعالج والذاكرة». ستظهر بيانات SoC والأنوية وABI وRAM المتاحة. بعض تفاصيل GPU لا تكشفها واجهات Android العامة."
+            listOf("بطارية", "شحن", "حرارة").any { q.contains(it) } ->
+                "افتح «فحص البطارية» لقراءة نسبة الشحن والحرارة والجهد والتيار. القراءة لا تقيس صحة البطارية الفعلية أو سعتها المتبقية بدقة."
+            listOf("شبكة", "تغطية", "انترنت", "إنترنت", "واي فاي", "wifi").any { q.contains(it) } ->
+                "افتح «فحص الشبكة» لمعرفة نوع الاتصال وهل أعلن Android وجود إنترنت واتصال متحقق. هذا لا يثبت أن الهاتف مفتوح الشبكة أو أن التغطية ممتازة."
+            listOf("عربي", "لغة", "تعريب").any { q.contains(it) } ->
+                "يمكن فتح إعدادات اللغة الرسمية من صفحة الشركة أو إعدادات النظام. التطبيق العادي لا يستطيع فرض العربية على كل أجهزة Android دون دعم الشركة أو صلاحيات نظام خاصة."
+            listOf("adb", "أوامر").any { q.contains(it) } ->
+                "افتح «أوامر ADB» لنسخ أوامر قراءة وتشخيص آمنة. فعّل تصحيح USB فقط عندما تعرف الكمبيوتر الذي تثق به، ولا تشغّل أوامر مجهولة."
+            listOf("knox", "frp", "mdm", "حماية", "قفل").any { q.contains(it) } ->
+                "يمكن للتطبيق عرض مؤشرات محدودة فقط. لا يمكنه تأكيد حالة Knox أو FRP أو MDM أو قفل الشبكة من دون أدوات الشركة أو صلاحيات معتمدة، ولا يوفر تجاوزاً للحماية."
+            else ->
+                "أفهم سؤالك. جرّب كتابة اسم المشكلة أو القسم مثل: المعالج، البطارية، الشبكة، تعريب الهاتف، أو ADB. هذه نسخة إرشادية محلية؛ الإجابات السحابية المتقدمة تحتاج ربطاً آمناً بخدمة ذكاء اصطناعي."
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel2).padding(14.dp)) {
+            Text("✦  ABU KENAN AI", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Black)
+            Text("المساعد الفني باللغة العربية", color = White, fontWeight = FontWeight.Bold)
+            Text("إرشاد محلي أولي • لا يحتاج اتصالاً بالإنترنت", color = Muted, fontSize = 11.sp)
+        }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(messages) { line ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = if (line.fromUser) Arrangement.End else Arrangement.Start) {
+                    Box(Modifier.fillMaxWidth(.88f).clip(RoundedCornerShape(16.dp)).background(if (line.fromUser) Cyan.copy(alpha = .18f) else Panel).padding(12.dp)) {
+                        Text(line.text, color = White, fontSize = 13.sp, lineHeight = 19.sp)
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f), placeholder = { Text("اكتب سؤالك هنا") }, maxLines = 3)
+            Button(onClick = {
+                val q = input.trim()
+                if (q.isNotEmpty()) {
+                    messages = messages + ChatLine(q, true) + ChatLine(answer(q), false)
+                    input = ""
+                }
+            }, colors = ButtonDefaults.buttonColors(containerColor = Cyan, contentColor = Ink)) { Text("إرسال", fontWeight = FontWeight.Bold) }
+        }
+        Text("تنبيه: هذا مساعد إرشادي محلي وليس نموذج ذكاء اصطناعي متصلاً.", color = Muted, fontSize = 10.sp)
     }
 }
 
