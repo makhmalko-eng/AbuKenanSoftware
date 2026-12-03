@@ -1,21 +1,18 @@
 package com.abukinan.diagnostics
 
 import android.app.Activity
-import android.content.ContentValues
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
-import android.hardware.Sensor
-import android.hardware.SensorEvent
-import android.hardware.SensorEventListener
-import android.hardware.SensorManager
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
-import android.provider.MediaStore
+import android.provider.Settings
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -24,235 +21,269 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.io.File
 import java.util.Locale
 
-private val Navy = Color(0xFF0F172A)
-private val Panel = Color(0xFF1E293B)
-private val Cyan = Color(0xFF06B6D4)
-private val White = Color(0xFFF8FAFC)
-private val Muted = Color(0xFF94A3B8)
+private val Brown = Color(0xFF3B281D)
+private val Brown2 = Color(0xFF563D2B)
+private val Beige = Color(0xFFF0DFC4)
+private val Gold = Color(0xFFC69B68)
+private val Muted = Color(0xFFCBB99F)
+private val Card = Color(0xFF493323)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(15, 23, 42)
-        window.navigationBarColor = android.graphics.Color.rgb(15, 23, 42)
+        window.statusBarColor = android.graphics.Color.rgb(59,40,29)
+        window.navigationBarColor = android.graphics.Color.rgb(59,40,29)
         setContent { AbuKenanApp() }
     }
 }
 
+private data class Tool(val title: String, val detail: String, val action: (() -> Unit)? = null)
+
 @Composable
 private fun AbuKenanApp() {
-    var page by remember { mutableIntStateOf(0) }
-    MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, background = Navy, surface = Panel, onBackground = White, onSurface = White)) {
-        Column(Modifier.fillMaxSize().background(Navy).padding(16.dp)) {
-            Text("أبو كنان", color = Cyan, fontWeight = FontWeight.Bold)
-            Text("للبرمجيات وخدمات الجوال", color = White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text("مختبر تشخيص أندرويد", color = Muted, fontSize = 12.sp)
+    var page by remember { mutableStateOf("الرئيسية") }
+    val pages = listOf("الرئيسية", "معلومات الهاتف", "البطارية", "التخزين", "المعالج", "الحساسات", "الشركات", "الأكواد", "أدوات")
+    MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Brown, surface = Card, onPrimary = Brown, onBackground = Beige, onSurface = Beige)) {
+        Column(Modifier.fillMaxSize().background(Brown).padding(horizontal = 16.dp)) {
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("الفحص", "الحساسات", "الحزم", "الأوامر").forEachIndexed { i, s ->
-                    FilterChip(selected = page == i, onClick = { page = i }, label = { Text(s) })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("أبوكنان", color = Beige, fontSize = 27.sp, fontWeight = FontWeight.ExtraBold)
+                    Text("للبرمجيات وخدمات الجوال", color = Gold, fontSize = 13.sp)
+                    Text("ABU KENAN  •  MOBILE LAB", color = Muted, fontSize = 10.sp)
+                }
+                Text("⌁", color = Gold, fontSize = 42.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(12.dp))
+            Text("مرحباً بك في مختبر أبوكنان", color = Beige, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("أدوات تشخيص ومعلومات الهاتف في مكان واحد", color = Muted, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                items(pages) { p ->
+                    FilterChip(selected = page == p, onClick = { page = p }, label = { Text(p) },
+                        colors = FilterChipDefaults.filterChipColors(selectedContainerColor = Gold, selectedLabelColor = Brown, labelColor = Beige))
                 }
             }
-            Spacer(Modifier.height(10.dp))
-            when (page) { 0 -> DevicePage(); 1 -> SensorsPage(); 2 -> PackagesPage(); else -> CommandsPage() }
+            Spacer(Modifier.height(12.dp))
+            when (page) {
+                "الرئيسية" -> HomePage { page = it }
+                "معلومات الهاتف" -> DevicePage()
+                "البطارية" -> BatteryPage()
+                "التخزين" -> StoragePage()
+                "المعالج" -> CpuPage()
+                "الحساسات" -> SensorsPage()
+                "الشركات" -> BrandsPage()
+                "الأكواد" -> CodesPage()
+                else -> UtilitiesPage()
+            }
         }
     }
 }
 
 @Composable
-private fun CardInfo(title: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth().padding(bottom = 8.dp).background(Panel, RoundedCornerShape(13.dp)).padding(13.dp)) {
-        Text(title, color = Cyan, fontWeight = FontWeight.Bold)
+private fun InfoCard(title: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(bottom = 9.dp).background(Card, RoundedCornerShape(15.dp)).padding(14.dp)) {
+        Text(title, color = Gold, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Spacer(Modifier.height(5.dp))
-        Text(value, color = White, fontSize = 13.sp)
+        Text(value, color = Beige, fontSize = 13.sp, lineHeight = 19.sp)
     }
 }
 
-private fun batteryInfo(a: Activity): String {
-    val i = a.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return "غير متاح"
-    fun extra(k: String) = i.getIntExtra(k, Int.MIN_VALUE)
-    val level = extra(BatteryManager.EXTRA_LEVEL)
-    val scale = extra(BatteryManager.EXTRA_SCALE)
-    val percent = if (level >= 0 && scale > 0) "${level * 100 / scale}%" else "غير متاح"
-    val temp = extra(BatteryManager.EXTRA_TEMPERATURE)
-    val volt = extra(BatteryManager.EXTRA_VOLTAGE)
-    val bm = a.getSystemService(BatteryManager::class.java)
-    val current = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
-    val counter = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
-    val status = when (extra(BatteryManager.EXTRA_STATUS)) {
-        BatteryManager.BATTERY_STATUS_CHARGING -> "يشحن"
-        BatteryManager.BATTERY_STATUS_FULL -> "ممتلئة"
-        BatteryManager.BATTERY_STATUS_DISCHARGING -> "تفريغ"
-        else -> "غير معروف"
-    }
-    return "الشحن: $percent\nالحالة: $status\nالحرارة: ${if (temp >= 0) "${temp / 10.0} °C" else "غير متاح"}\nالجهد: ${if (volt > 0) "$volt mV" else "غير متاح"}\nالتيار اللحظي: ${if (current != Int.MIN_VALUE) "$current µA" else "غير متاح"}\nعداد الشحنة: ${if (counter > 0) "$counter µAh" else "غير متاح"}"
-}
-
-private fun fullReport(a: Activity): String {
-    val s = StatFs(Environment.getDataDirectory().path)
-    fun gb(n: Long) = String.format(Locale.US, "%.2f GB", n / 1073741824.0)
-    return "أبو كنان للبرمجيات وخدمات الجوال\nالشركة: ${Build.MANUFACTURER}\nالطراز: ${Build.MODEL}\nAndroid: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\nالتصحيح الأمني: ${Build.VERSION.SECURITY_PATCH}\nBootloader: ${Build.BOOTLOADER}\nالتخزين المستخدم: ${gb(s.totalBytes-s.availableBytes)} من ${gb(s.totalBytes)}\n\nالبطارية:\n${batteryInfo(a)}"
-}
-
-private fun saveTxt(a: Activity, filename: String, text: String) {
-    try {
-        val v = ContentValues().apply {
-            put(MediaStore.Downloads.DISPLAY_NAME, filename)
-            put(MediaStore.Downloads.MIME_TYPE, "text/plain")
-            put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+@Composable
+private fun HomePage(open: (String) -> Unit) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        item {
+            InfoCard("ابدأ من هنا", "افحص جهازك واعرف مواصفاته ومعلومات النظام والبطارية والمعالج. النتائج تعتمد على المعلومات التي يسمح Android بقراءتها.")
         }
-        val uri = a.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
-        if (uri != null) a.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(text) }
-        android.widget.Toast.makeText(a, if (uri != null) "حُفظ في Downloads" else "تعذر الحفظ", android.widget.Toast.LENGTH_LONG).show()
-    } catch (e: Exception) {
-        android.widget.Toast.makeText(a, "فشل الحفظ: ${e.message}", android.widget.Toast.LENGTH_LONG).show()
+        items(listOf(
+            "معلومات الهاتف" to "الشركة والطراز وإصدار Android والبناء الأمني",
+            "البطارية" to "مستوى الشحن والحرارة والجهد والتيار عند توفرها",
+            "التخزين" to "المساحة الكلية والمتاحة والمستخدمة",
+            "المعالج" to "المعمارية والأنوية والترددات وبيانات الرسوميات",
+            "الحساسات" to "قائمة الحساسات الموجودة في الجهاز",
+            "الشركات" to "أدوات واختصارات رسمية حسب الشركة",
+            "الأكواد" to "موسوعة أكواد موثقة مع شرح وتوافق",
+            "أدوات" to "إعدادات النظام والتواصل مع أبوكنان"
+        )) { (name, desc) ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Card, RoundedCornerShape(14.dp))
+                .clickable { open(name) }.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, color = Beige, fontWeight = FontWeight.Bold)
+                    Text(desc, color = Muted, fontSize = 11.sp)
+                }
+                Text("‹", color = Gold, fontSize = 27.sp)
+            }
+        }
     }
 }
+
+private fun deviceInfo(): List<Pair<String,String>> = listOf(
+    "الشركة" to Build.MANUFACTURER,
+    "العلامة التجارية" to Build.BRAND,
+    "الطراز" to Build.MODEL,
+    "اسم الجهاز" to Build.DEVICE,
+    "اللوحة" to Build.BOARD,
+    "المنتج" to Build.PRODUCT,
+    "الشريحة / SoC" to (Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "غير مكشوف من النظام"),
+    "إصدار Android" to Build.VERSION.RELEASE,
+    "مستوى API" to Build.VERSION.SDK_INT.toString(),
+    "إصدار البناء" to Build.DISPLAY,
+    "مستوى تصحيح الأمان" to Build.VERSION.SECURITY_PATCH,
+    "النواة" to System.getProperty("os.version", "غير متاح"),
+    "معمارية النظام" to Build.SUPPORTED_ABIS.joinToString(),
+    "Bootloader" to Build.BOOTLOADER
+)
 
 @Composable
 private fun DevicePage() {
-    val a = LocalContext.current as Activity
-    var report by remember { mutableStateOf(fullReport(a)) }
-    Column {
-        CardInfo("معلومات الجهاز والبطارية", report, Modifier.weight(1f, fill = false))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Button(onClick = { report = fullReport(a) }) { Text("تحديث") }
-            OutlinedButton(onClick = {
-                (a.getSystemService(Activity.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                    .setPrimaryClip(android.content.ClipData.newPlainText("تقرير الجهاز", report))
-            }) { Text("نسخ") }
-            OutlinedButton(onClick = { saveTxt(a, "AbuKenan-Report.txt", report) }) { Text("حفظ TXT") }
-        }
+    LazyColumn {
+        item { InfoCard("معلومات الجهاز", "تُقرأ مباشرة من واجهات Android الرسمية. بعض الحقول قد تكون فارغة أو عامة حسب الشركة.") }
+        items(deviceInfo()) { (k,v) -> InfoCard(k,v) }
     }
+}
+
+private fun batteryText(context: Context): String {
+    val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return "بيانات البطارية غير متاحة"
+    val level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+    val scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+    val temp = i.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, -1)
+    val voltage = i.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1)
+    val status = when(i.getIntExtra(BatteryManager.EXTRA_STATUS, -1)) {
+        BatteryManager.BATTERY_STATUS_CHARGING -> "قيد الشحن"
+        BatteryManager.BATTERY_STATUS_FULL -> "ممتلئة"
+        BatteryManager.BATTERY_STATUS_DISCHARGING -> "تفريغ"
+        BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "لا تشحن حالياً"
+        else -> "غير معروف"
+    }
+    val bm = context.getSystemService(BatteryManager::class.java)
+    val current = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+    val capacity = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    return "نسبة الشحن: ${if(level >= 0 && scale > 0) level*100/scale else "غير متاح"}%\nالحالة: $status\nالحرارة: ${if(temp >= 0) String.format(Locale.US,"%.1f °C",temp/10.0) else "غير متاح"}\nالجهد: ${if(voltage > 0) "$voltage mV" else "غير متاح"}\nالتيار اللحظي: ${if(current != Int.MIN_VALUE) "$current µA" else "غير متاح"}\nالسعة المعروضة من النظام: ${if(capacity >= 0) "$capacity%" else "غير متاحة"}\n\nتنبيه: صحة البطارية وعدد دورات الشحن لا تكشفهما كل الأجهزة."
+}
+
+@Composable
+private fun BatteryPage() {
+    val ctx = LocalContext.current
+    var value by remember { mutableStateOf(batteryText(ctx)) }
+    Column {
+        InfoCard("مختبر البطارية", value)
+        Button(onClick = { value = batteryText(ctx) }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Brown)) { Text("تحديث القراءة") }
+    }
+}
+
+@Composable
+private fun StoragePage() {
+    val s = remember { StatFs(Environment.getDataDirectory().path) }
+    val total = s.totalBytes
+    val free = s.availableBytes
+    val used = total - free
+    fun fmt(n: Long) = String.format(Locale.US, "%.2f GB", n / 1073741824.0)
+    Column {
+        InfoCard("التخزين الداخلي", "السعة الكلية: ${fmt(total)}\nالمستخدم: ${fmt(used)}\nالمتاح: ${fmt(free)}")
+        LinearProgressIndicator(progress = { if(total > 0) used.toFloat()/total else 0f }, modifier = Modifier.fillMaxWidth().height(9.dp), color = Gold, trackColor = Card)
+        Spacer(Modifier.height(12.dp))
+        InfoCard("ملاحظة", "هذه قراءة لمساحة قسم بيانات المستخدم، وليست بالضرورة السعة التسويقية الكاملة للهاتف.")
+    }
+}
+
+@Composable
+private fun CpuPage() {
+    val cores = Runtime.getRuntime().availableProcessors()
+    val abi = Build.SUPPORTED_ABIS.joinToString()
+    val soc = Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "غير متاح على هذا الجهاز"
+    val cpu = Build.HARDWARE
+    InfoCard("مختبر المعالج", "الشريحة (SoC): $soc\nمنصة العتاد: $cpu\nعدد وحدات المعالجة التي يعلنها النظام: $cores\nمعمارية ABI: $abi\n\nملاحظة: قد لا يكشف Android اسم GPU أو تردد كل نواة أو اسم المعالج التجاري بدقة دون صلاحيات خاصة. لن نخمن هذه البيانات.")
 }
 
 @Composable
 private fun SensorsPage() {
     val ctx = LocalContext.current
     val sm = remember { ctx.getSystemService(SensorManager::class.java) }
-    val accelerometer = remember { sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) }
-    val light = remember { sm.getDefaultSensor(Sensor.TYPE_LIGHT) }
-    var acc by remember { mutableStateOf("غير متاح") }
-    var lux by remember { mutableStateOf("غير متاح") }
-    val all = remember { sm.getSensorList(Sensor.TYPE_ALL) }
-    DisposableEffect(sm) {
-        val listener = object : SensorEventListener {
-            override fun onSensorChanged(e: SensorEvent) {
-                val value = e.values.joinToString(" ، ") { String.format(Locale.US, "%.2f", it) }
-                if (e.sensor.type == Sensor.TYPE_ACCELEROMETER) acc = "$value m/s²"
-                if (e.sensor.type == Sensor.TYPE_LIGHT) lux = "$value lux"
-            }
-            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-        }
-        accelerometer?.let { sm.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL) }
-        light?.let { sm.registerListener(listener, it, SensorManager.SENSOR_DELAY_NORMAL) }
-        onDispose { sm.unregisterListener(listener) }
-    }
+    val sensors = remember { sm.getSensorList(Sensor.TYPE_ALL) }
     LazyColumn {
-        item { CardInfo("التسارع", acc) }
-        item { CardInfo("الإضاءة", lux) }
-        item { Text("قائمة الحساسات (${all.size})", color = Cyan, fontWeight = FontWeight.Bold) }
-        items(all) { CardInfo(it.name, "النوع: ${it.type}\nالشركة: ${it.vendor}\nالإصدار: ${it.version}") }
+        item { InfoCard("مختبر الحساسات", "عدد الحساسات المكتشفة: ${sensors.size}. القائمة للقراءة فقط.") }
+        items(sensors) { s -> InfoCard(s.name, "الشركة: ${s.vendor}\nالنوع: ${s.type}\nالإصدار: ${s.version}\nالدقة: ${s.resolution}\nاستهلاك الطاقة المعلن: ${s.power} mA") }
     }
 }
 
-private data class AppRow(val title: String, val pkg: String, val system: Boolean, val apk: String)
-
+private val brands = listOf("Samsung", "Xiaomi / Redmi / POCO", "Huawei", "Motorola", "Google Pixel", "OnePlus", "OPPO", "vivo", "realme", "Sony", "TECNO", "Infinix")
 @Composable
-private fun PackagesPage() {
+private fun BrandsPage() {
     val ctx = LocalContext.current
-    val pm = ctx.packageManager
-    var search by remember { mutableStateOf("") }
-    var system by remember { mutableStateOf(false) }
-    var notice by remember { mutableStateOf("") }
-    val apps = remember {
-        @Suppress("DEPRECATION")
-        pm.getInstalledApplications(PackageManager.GET_META_DATA).map {
-            AppRow(pm.getApplicationLabel(it).toString(), it.packageName,
-                (it.flags and ApplicationInfo.FLAG_SYSTEM) != 0, it.sourceDir ?: "")
-        }.sortedBy { it.title.lowercase(Locale.getDefault()) }
-    }
-    Column {
-        BasicTextField(search, { search = it }, Modifier.fillMaxWidth().background(Panel, RoundedCornerShape(9.dp)).padding(12.dp),
-            singleLine = true, textStyle = TextStyle(color = White), decorationBox = { inner ->
-                if (search.isEmpty()) Text("بحث باسم التطبيق أو الحزمة", color = Muted)
-                inner()
-            })
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(system, { system = it })
-            Text("إظهار تطبيقات النظام", color = White)
+    LazyColumn {
+        item { InfoCard("أدوات الشركات", "اختر الشركة لعرض الاختصارات العامة المتاحة. ظهور القائمة يعتمد على الطراز وإصدار النظام.") }
+        items(brands) { brand ->
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).background(Card, RoundedCornerShape(13.dp)).padding(14.dp)) {
+                Text(brand, color = Beige, fontWeight = FontWeight.Bold)
+                Text("اختصارات الإعدادات العامة", color = Muted, fontSize = 11.sp)
+                Text("فتح معلومات الجهاز", color = Gold, modifier = Modifier.clickable {
+                    try { ctx.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                }.padding(top = 8.dp))
+            }
         }
-        if (notice.isNotBlank()) Text(notice, color = Cyan, fontSize = 12.sp)
+    }
+}
+
+private data class CodeInfo(val title:String, val code:String, val desc:String, val warning:String)
+private val codes = listOf(
+    CodeInfo("معلومات IMEI", "*#06#", "يعرض معرفات الجهاز التي يسمح النظام بعرضها. لا تشاركها علناً.", "معلومة حساسة؛ لا تحفظها أو ترسلها للآخرين."),
+    CodeInfo("معلومات واختبار سامسونج", "*#0*#", "قائمة اختبار أجهزة Samsung التي تسمح البرامج الثابتة بفتحها.", "قد لا تعمل على كل الطرازات أو إصدارات شركة الاتصالات."),
+    CodeInfo("قائمة معلومات Xiaomi", "*#*#6484#*#*", "قد تفتح قائمة CIT لاختبارات العتاد في بعض أجهزة Xiaomi.", "التوفر يختلف حسب الطراز والمنطقة وإصدار النظام.")
+)
+@Composable
+private fun CodesPage() {
+    val ctx = LocalContext.current
+    var query by remember { mutableStateOf("") }
+    Column {
+        OutlinedTextField(value = query, onValueChange = { query = it }, label = { Text("ابحث عن كود أو وظيفة") }, modifier = Modifier.fillMaxWidth(),
+            colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Beige, unfocusedTextColor = Beige, focusedBorderColor = Gold, unfocusedBorderColor = Muted))
+        Spacer(Modifier.height(8.dp))
         LazyColumn {
-            items(apps.filter { (system || !it.system) && (it.title.contains(search, true) || it.pkg.contains(search, true)) }) { app ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp).background(Panel, RoundedCornerShape(10.dp)).padding(12.dp)) {
-                    Text(app.title, color = White, fontWeight = FontWeight.Bold)
-                    Text(app.pkg, color = Muted, fontSize = 11.sp)
-                    Text("استخراج APK إلى Downloads", color = Cyan, modifier = Modifier.clickable {
-                        try {
-                            val values = ContentValues().apply {
-                                put(MediaStore.Downloads.DISPLAY_NAME, "${app.pkg}.apk")
-                                put(MediaStore.Downloads.MIME_TYPE, "application/vnd.android.package-archive")
-                                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
-                            }
-                            val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                            if (uri != null) {
-                                ctx.contentResolver.openOutputStream(uri)?.use { out -> File(app.apk).inputStream().use { it.copyTo(out) } }
-                                notice = "تم استخراج التطبيق إلى Downloads"
-                            } else notice = "تعذر إنشاء الملف"
-                        } catch (e: Exception) { notice = "فشل الاستخراج: ${e.message}" }
-                    }.padding(top = 8.dp))
-                }
+            items(codes.filter { it.title.contains(query,true) || it.code.contains(query,true) || it.desc.contains(query,true) }) { c ->
+                InfoCard(c.title, "الكود: ${c.code}\nالشرح: ${c.desc}\nتنبيه: ${c.warning}")
+                OutlinedButton(onClick = {
+                    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("كود", c.code))
+                }) { Text("نسخ الكود", color = Beige) }
             }
         }
     }
 }
 
 @Composable
-private fun CommandsPage() {
+private fun UtilitiesPage() {
     val ctx = LocalContext.current
-    val safeCommands = listOf(
-        "معلومات النواة" to "uname -a",
-        "إصدار أندرويد" to "getprop ro.build.version.release",
-        "مستوى API" to "getprop ro.build.version.sdk",
-        "الشركة والطراز" to "getprop ro.product.manufacturer && getprop ro.product.model",
-        "مساحة /data" to "df -h /data",
-        "مدة التشغيل" to "uptime"
-    )
-    var output by remember { mutableStateOf("اختر استعلاماً من القائمة. الأوامر للقراءة فقط ومحددة مسبقاً.") }
-    Column {
-        Text("منفذ استعلامات النظام", color = Cyan, fontWeight = FontWeight.Bold)
-        Text("لا يسمح بتنفيذ أوامر حرة أو تغيير إعدادات النظام.", color = Muted, fontSize = 11.sp)
-        LazyColumn(Modifier.weight(1f)) {
-            items(safeCommands) { (label, command) ->
-                CardInfo(label, "اضغط للتنفيذ", Modifier.clickable {
-                    output = try {
-                        val p = Runtime.getRuntime().exec(arrayOf("sh", "-c", command))
-                        val result = p.inputStream.bufferedReader().use { it.readText() }
-                        p.waitFor()
-                        result.ifBlank { "لا توجد مخرجات" }.take(5000)
-                    } catch (e: Exception) { "تعذر التنفيذ: ${e.message}" }
-                })
+    LazyColumn {
+        item {
+            InfoCard("اختصارات آمنة", "تفتح صفحات إعدادات Android الرسمية، وقد يختلف توفرها حسب الشركة.")
+            UtilityButton("معلومات التطبيقات", "إدارة التطبيقات والأذونات") { ctx.startActivity(Intent(Settings.ACTION_APPLICATION_SETTINGS)) }
+            UtilityButton("إعدادات الشبكة والإنترنت", "Wi-Fi وشبكة الهاتف") { ctx.startActivity(Intent(Settings.ACTION_WIRELESS_SETTINGS)) }
+            UtilityButton("إعدادات البطارية", "عرض استخدام الطاقة") { ctx.startActivity(Intent(Settings.ACTION_BATTERY_SAVER_SETTINGS)) }
+            UtilityButton("إعدادات اللغة", "اللغة والمنطقة") { ctx.startActivity(Intent(Settings.ACTION_LOCALE_SETTINGS)) }
+            UtilityButton("التواصل عبر واتساب", "+967775181877") {
+                val url = "https://wa.me/967775181877"
+                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             }
+            Text("مساعد أبوكنان AI: سيُضاف بعد ربط خدمة ذكاء اصطناعي بمفتاح آمن على خادم وسيط. لا نضع مفاتيح API داخل APK.", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
         }
-        CardInfo("المخرجات", output)
-        OutlinedButton(onClick = {
-            (ctx.getSystemService(Activity.CLIPBOARD_SERVICE) as android.content.ClipboardManager)
-                .setPrimaryClip(android.content.ClipData.newPlainText("Output", output))
-        }) { Text("نسخ المخرجات") }
+    }
+}
+
+@Composable
+private fun UtilityButton(title: String, subtitle: String, action: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(bottom = 8.dp).background(Card, RoundedCornerShape(13.dp)).clickable { try { action() } catch (_: Exception) {} }.padding(14.dp)) {
+        Text(title, color = Beige, fontWeight = FontWeight.Bold)
+        Text(subtitle, color = Muted, fontSize = 11.sp)
     }
 }
