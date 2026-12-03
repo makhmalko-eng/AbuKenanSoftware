@@ -338,9 +338,27 @@ private fun AssistantScreen() {
     }
     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Panel2).padding(14.dp)) {
-            Text("✦  ABU KENAN AI", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Black)
-            Text("المساعد الفني باللغة العربية", color = White, fontWeight = FontWeight.Bold)
-            Text("إرشاد محلي أولي • لا يحتاج اتصالاً بالإنترنت", color = Muted, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("✦  ABU KENAN AI", color = Cyan, fontSize = 17.sp, fontWeight = FontWeight.Black)
+                    Text("المساعد الفني باللغة العربية", color = White, fontWeight = FontWeight.Bold)
+                    Text("إرشاد محلي أولي • لا يحتاج اتصالاً بالإنترنت", color = Muted, fontSize = 11.sp)
+                }
+                TextButton(onClick = {
+                    messages = listOf(ChatLine("بدأت محادثة جديدة. اكتب سؤالك أو اختر موضوعاً من الاقتراحات.", false))
+                }) { Text("محادثة جديدة", color = Cyan, fontSize = 11.sp) }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("فحص المعالج", "مشكلة الشبكة", "تعريب الهاتف").forEach { suggestion ->
+                AssistChip(
+                    onClick = {
+                        messages = messages + ChatLine(suggestion, true) + ChatLine(answer(suggestion), false)
+                    },
+                    label = { Text(suggestion, fontSize = 10.sp) },
+                    colors = AssistChipDefaults.assistChipColors(containerColor = Panel, labelColor = White)
+                )
+            }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(messages) { line ->
