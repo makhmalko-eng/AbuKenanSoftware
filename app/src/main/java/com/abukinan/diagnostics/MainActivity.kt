@@ -128,14 +128,14 @@ private fun HomePage(open: (String) -> Unit) {
     }
 }
 
-private fun deviceInfo(): List<Pair<String,String>> = listOf(
+private fun readSocModel(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "غير متاح" else "غير متاح في هذا الإصدار من Android"\n\nprivate fun deviceInfo(): List<Pair<String,String>> = listOf(
     "الشركة" to Build.MANUFACTURER,
     "العلامة التجارية" to Build.BRAND,
     "الطراز" to Build.MODEL,
     "اسم الجهاز" to Build.DEVICE,
     "اللوحة" to Build.BOARD,
     "المنتج" to Build.PRODUCT,
-    "الشريحة / SoC" to (Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "غير مكشوف من النظام"),
+    "الشريحة / SoC" to readSocModel(),
     "إصدار Android" to Build.VERSION.RELEASE,
     "مستوى API" to Build.VERSION.SDK_INT.toString(),
     "إصدار البناء" to Build.DISPLAY,
@@ -201,7 +201,7 @@ private fun StoragePage() {
 private fun CpuPage() {
     val cores = Runtime.getRuntime().availableProcessors()
     val abi = Build.SUPPORTED_ABIS.joinToString()
-    val soc = Build.SOC_MODEL.takeIf { it.isNotBlank() } ?: "غير متاح على هذا الجهاز"
+    val soc = readSocModel()
     val cpu = Build.HARDWARE
     InfoCard("مختبر المعالج", "الشريحة (SoC): $soc\nمنصة العتاد: $cpu\nعدد وحدات المعالجة التي يعلنها النظام: $cores\nمعمارية ABI: $abi\n\nملاحظة: قد لا يكشف Android اسم GPU أو تردد كل نواة أو اسم المعالج التجاري بدقة دون صلاحيات خاصة. لن نخمن هذه البيانات.")
 }
