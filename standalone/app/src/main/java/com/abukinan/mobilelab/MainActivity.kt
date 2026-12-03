@@ -45,19 +45,19 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
 
-private val Ink = Color(0xFF0F172A)
-private val Panel = Color(0xFF1E293B)
-private val Panel2 = Color(0xFF26364B)
-private val Cyan = Color(0xFF06B6D4)
-private val White = Color(0xFFF8FAFC)
-private val Muted = Color(0xFF9FB0C5)
+private val Ink = Color(0xFF172033)
+private val Panel = Color(0xFFFFFEFA)
+private val Panel2 = Color(0xFFFFE9D6)
+private val Cyan = Color(0xFFF07824)
+private val White = Color(0xFF172033)
+private val Muted = Color(0xFF687386)
 private const val CONTACT = "+967775181877"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(15, 23, 42)
-        window.navigationBarColor = android.graphics.Color.rgb(11, 18, 32)
+        window.statusBarColor = android.graphics.Color.rgb(255, 246, 236)
+        window.navigationBarColor = android.graphics.Color.rgb(255, 250, 244)
         setContent { AbuKenanApp() }
     }
 }
@@ -84,11 +84,11 @@ private fun AbuKenanApp() {
         )
     }
 
-    MaterialTheme(colorScheme = darkColorScheme(primary = Cyan, background = Ink, surface = Panel, onPrimary = Ink, onBackground = White, onSurface = White)) {
+    MaterialTheme(colorScheme = lightColorScheme(primary = Cyan, background = Ink, surface = Panel, onPrimary = Ink, onBackground = White, onSurface = White)) {
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = Color(0xFFFFF8F0),
             bottomBar = {
-                NavigationBar(containerColor = Panel, contentColor = White) {
+                NavigationBar(containerColor = Color(0xFFFFFEFA), contentColor = Ink) {
                     NavigationBarItem(selected = page == "الرئيسية", onClick = { page = "الرئيسية" }, icon = { Text("⌂", fontSize = 22.sp) }, label = { Text("البداية") })
                     NavigationBarItem(selected = page == "معلومات الهاتف", onClick = { page = "معلومات الهاتف" }, icon = { Text("▣") }, label = { Text("الجهاز") })
                     NavigationBarItem(selected = page == "الشركات", onClick = { page = "الشركات" }, icon = { Text("◈") }, label = { Text("الشركات") })
@@ -96,7 +96,7 @@ private fun AbuKenanApp() {
                 }
             }
         ) { padding ->
-            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF07111F), Color(0xFF102A43), Color(0xFF0F172A)))).padding(padding)) {
+            Column(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFF8F0), Color(0xFFFFE9D6), Color(0xFFFFFDF9)))).padding(padding)) {
                 if (page == "الرئيسية") HomeScreen(onOpen = { page = it })
                 else if (page == "الشركات") BrandScreen(onOpen = { page = it })
                 else if (page == "الأدوات") ToolsScreen(onOpen = { page = it })
