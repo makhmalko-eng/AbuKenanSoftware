@@ -50,7 +50,7 @@ private val Panel2 = Color(0xFF20334B)
 private val Cyan = Color(0xFF06B6D4)
 private val White = Color(0xFFF8FAFC)
 private val Muted = Color(0xFF9FB0C5)
-private const val CONTACT = "+967785671814"
+private const val CONTACT = "+967775181877"
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
