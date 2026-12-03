@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - standalone-v2
+      - abukenan-fresh-project
   workflow_dispatch:
 permissions:
   contents: read
