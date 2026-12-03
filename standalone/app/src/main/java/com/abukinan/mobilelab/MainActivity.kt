@@ -44,9 +44,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
 import java.util.Locale
 
-private val Ink = Color(0xFF0B1220)
-private val Panel = Color(0xFF172438)
-private val Panel2 = Color(0xFF20334B)
+private val Ink = Color(0xFF0F172A)
+private val Panel = Color(0xFF1E293B)
+private val Panel2 = Color(0xFF26364B)
 private val Cyan = Color(0xFF06B6D4)
 private val White = Color(0xFFF8FAFC)
 private val Muted = Color(0xFF9FB0C5)
@@ -55,7 +55,7 @@ private const val CONTACT = "+967775181877"
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = android.graphics.Color.rgb(11, 18, 32)
+        window.statusBarColor = android.graphics.Color.rgb(15, 23, 42)
         window.navigationBarColor = android.graphics.Color.rgb(11, 18, 32)
         setContent { AbuKenanApp() }
     }
