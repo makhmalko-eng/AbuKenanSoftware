@@ -1,139 +1,211 @@
 package com.abokenan.phoneassistant;
 
 import android.app.Activity;
-import android.os.Bundle;
-import android.os.Build;
-import android.content.Intent;
+import android.app.ActivityManager;
+import android.content.*;
+import android.net.*;
+import android.os.*;
 import android.provider.Settings;
-import android.net.Uri;
 import android.graphics.Typeface;
-import android.view.Gravity;
-import android.view.View;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.ScrollView;
-import android.widget.TextView;
-import android.widget.Toast;
+import android.view.*;
+import android.widget.*;
+import android.text.TextUtils;
+import java.io.File;
 
 public class MainActivity extends Activity {
-    private LinearLayout content;
+    private LinearLayout page;
+    private int white = 0xFFF3F6FC;
+    private int muted = 0xFF9EABC0;
+    private int panel = 0xFF18243A;
+    private int accent = 0xFF55C6B3;
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(0xFF101827);
+        getWindow().setNavigationBarColor(0xFF101827);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        buildScreen();
+    }
 
+    private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
-        LinearLayout page = new LinearLayout(this);
+        scroll.setBackgroundColor(0xFF101827);
+        page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(20), dp(24), dp(20), dp(24));
+        page.setPadding(dp(18), dp(22), dp(18), dp(30));
         page.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        page.setBackgroundColor(0xFFF5F7FA);
         scroll.addView(page);
 
-        TextView title = new TextView(this);
-        title.setText("أبوكنان | مساعد الهاتف");
-        title.setTextSize(25);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        title.setTextColor(0xFF142B4A);
+        TextView brand = text("ABO.KENAN", 13, accent, true);
+        brand.setGravity(Gravity.CENTER);
+        page.addView(brand, match());
+        TextView title = text("مركز أدوات الهاتف", 26, white, true);
         title.setGravity(Gravity.CENTER);
-        page.addView(title, matchWrap());
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("معلومات الجهاز واختصارات إعدادات الشبكة");
-        subtitle.setTextSize(15);
-        subtitle.setTextColor(0xFF526174);
+        title.setPadding(0, dp(7), 0, dp(4));
+        page.addView(title, match());
+        TextView subtitle = text("معلومات دقيقة • أدوات منظمة • وصول سريع", 13, muted, false);
         subtitle.setGravity(Gravity.CENTER);
-        subtitle.setPadding(0, dp(8), 0, dp(18));
-        page.addView(subtitle, matchWrap());
+        subtitle.setPadding(0, 0, 0, dp(20));
+        page.addView(subtitle, match());
 
-        addSection(page, "معلومات الهاتف");
-        addInfo(page, "الشركة المصنعة", Build.MANUFACTURER);
-        addInfo(page, "طراز الجهاز", Build.MODEL);
-        addInfo(page, "إصدار أندرويد", Build.VERSION.RELEASE);
-        addInfo(page, "مستوى API", String.valueOf(Build.VERSION.SDK_INT));
-        addInfo(page, "رقم البناء", Build.DISPLAY);
+        addSection("لوحة الجهاز", "معلومات يقرأها التطبيق مباشرة من النظام");
+        addInfoCard("الجهاز", Build.MANUFACTURER + " " + Build.MODEL,
+                "أندرويد " + Build.VERSION.RELEASE + "  •  API " + Build.VERSION.SDK_INT);
+        addInfoCard("البطارية", batteryInfo(), "حالة البطارية الحالية");
+        addInfoCard("الذاكرة", memoryInfo(), "الذاكرة العشوائية");
+        addInfoCard("التخزين", storageInfo(), "مساحة وحدة التخزين الداخلية");
+        addInfoCard("الشاشة", displayInfo(), "دقة وكثافة الشاشة");
 
-        addSection(page, "إعدادات الشبكة");
-        addButton(page, "فتح إعدادات نقاط الوصول APN", () ->
-                openSettings(Settings.ACTION_APN_SETTINGS));
-        addButton(page, "فتح إعدادات شبكة الهاتف", () ->
-                openSettings(Settings.ACTION_NETWORK_OPERATOR_SETTINGS));
-        addButton(page, "فتح إعدادات الشبكة والإنترنت", () ->
-                openSettings(Settings.ACTION_WIRELESS_SETTINGS));
-        addButton(page, "قائمة اختبار أندرويد (إن كان الجهاز يدعمها)", this::openTestingMenu);
+        addSection("مختبر الشبكات", "اختصارات آمنة إلى إعدادات أندرويد المتاحة");
+        addAction("حالة الاتصال", "عرض حالة اتصال الإنترنت", this::showNetwork);
+        addAction("إعدادات نقاط الوصول APN", "إدارة أسماء نقاط الوصول", () -> openSettings(Settings.ACTION_APN_SETTINGS));
+        addAction("شبكة الهاتف وSIM", "إعدادات شبكة الجوال", () -> openSettings(Settings.ACTION_NETWORK_OPERATOR_SETTINGS));
+        addAction("الشبكة والإنترنت", "Wi-Fi والاتصالات", () -> openSettings(Settings.ACTION_WIRELESS_SETTINGS));
 
-        TextView note = new TextView(this);
-        note.setText("ملاحظة: ظهور خيارات VoLTE والقوائم المخفية يعتمد على طراز الهاتف وإصدار النظام وشركة الاتصالات. التطبيق يفتح صفحات النظام المتاحة ولا يغيّر إعدادات محمية ولا يفرض تفعيل VoLTE.");
-        note.setTextSize(13);
-        note.setTextColor(0xFF7A4B00);
-        note.setPadding(dp(14), dp(14), dp(14), dp(14));
-        note.setBackgroundColor(0xFFFFF1D6);
-        LinearLayout.LayoutParams noteParams = matchWrap();
-        noteParams.topMargin = dp(16);
-        page.addView(note, noteParams);
+        addSection("أدوات النظام", "الوصول المباشر إلى صفحات الإعدادات");
+        addAction("إعدادات البطارية", "إدارة استهلاك الطاقة", () -> openSettings(Settings.ACTION_BATTERY_SAVER_SETTINGS));
+        addAction("معلومات التطبيقات", "إدارة التطبيقات المثبتة", () -> openSettings(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
+        addAction("إعدادات الشاشة", "السطوع وحجم العرض", () -> openSettings(Settings.ACTION_DISPLAY_SETTINGS));
+        addAction("إعدادات الجهاز", "فتح إعدادات أندرويد العامة", () -> openSettings(Settings.ACTION_SETTINGS));
 
+        TextView foot = text("ABO.KENAN  •  الإصدار 1.1\nبعض المعلومات والخيارات تعتمد على الشركة المصنعة وإصدار أندرويد.", 12, muted, false);
+        foot.setGravity(Gravity.CENTER);
+        foot.setPadding(0, dp(24), 0, 0);
+        page.addView(foot, match());
         setContentView(scroll);
     }
 
-    private void addSection(LinearLayout parent, String text) {
-        TextView label = new TextView(this);
-        label.setText(text);
-        label.setTextSize(18);
-        label.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        label.setTextColor(0xFF142B4A);
-        label.setPadding(0, dp(20), 0, dp(8));
-        parent.addView(label, matchWrap());
+    private void addSection(String heading, String detail) {
+        TextView h = text(heading, 18, white, true);
+        h.setPadding(0, dp(20), 0, dp(4));
+        page.addView(h, match());
+        TextView d = text(detail, 12, muted, false);
+        d.setPadding(0, 0, 0, dp(10));
+        page.addView(d, match());
     }
 
-    private void addInfo(LinearLayout parent, String label, String value) {
-        TextView row = new TextView(this);
-        row.setText(label + ":  " + (value == null || value.isEmpty() ? "غير متاح" : value));
-        row.setTextSize(15);
-        row.setTextColor(0xFF263445);
-        row.setPadding(dp(14), dp(12), dp(14), dp(12));
-        row.setBackgroundColor(0xFFFFFFFF);
-        LinearLayout.LayoutParams params = matchWrap();
-        params.bottomMargin = dp(6);
-        parent.addView(row, params);
+    private void addInfoCard(String heading, String value, String detail) {
+        LinearLayout card = card();
+        TextView h = text(heading, 13, accent, true);
+        TextView v = text(value, 16, white, true);
+        TextView d = text(detail, 12, muted, false);
+        card.addView(h, match()); card.addView(v, match()); card.addView(d, match());
+        addCardToPage(card);
     }
 
-    private void addButton(LinearLayout parent, String text, Runnable action) {
-        Button button = new Button(this);
-        button.setText(text);
-        button.setAllCaps(false);
-        button.setTextSize(15);
-        button.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams params = matchWrap();
-        params.topMargin = dp(6);
-        parent.addView(button, params);
+    private void addAction(String heading, String detail, Runnable action) {
+        LinearLayout card = card();
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.setLayoutParams(new LinearLayout.LayoutParams(0, -2, 1));
+        labels.addView(text(heading, 15, white, true), match());
+        TextView d = text(detail, 12, muted, false);
+        d.setPadding(0, dp(4), 0, 0);
+        labels.addView(d, match());
+        TextView arrow = text("‹", 27, accent, true);
+        row.addView(labels); row.addView(arrow);
+        card.addView(row, match());
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setOnClickListener(v -> action.run());
+        addCardToPage(card);
+    }
+
+    private LinearLayout card() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        c.setBackgroundColor(panel);
+        return c;
+    }
+
+    private void addCardToPage(LinearLayout c) {
+        LinearLayout.LayoutParams p = match();
+        p.bottomMargin = dp(9);
+        page.addView(c, p);
+    }
+
+    private void showNetwork() {
+        ConnectivityManager cm = (ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+        String result = "حالة الاتصال غير متاحة";
+        if (cm != null && Build.VERSION.SDK_INT >= 23) {
+            Network n = cm.getActiveNetwork();
+            NetworkCapabilities caps = n == null ? null : cm.getNetworkCapabilities(n);
+            if (caps == null) result = "لا يوجد اتصال نشط بالإنترنت";
+            else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) result = "متصل عبر Wi-Fi";
+            else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) result = "متصل عبر بيانات الهاتف";
+            else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) result = "متصل عبر Ethernet";
+            else result = "يوجد اتصال نشط";
+            if (caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))
+                result += "\nتم التحقق من الوصول إلى الإنترنت";
+            else if (caps != null) result += "\nالاتصال موجود لكن الوصول للإنترنت غير مؤكد";
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("تشخيص الاتصال").setMessage(result)
+                .setPositiveButton("حسناً", null).show();
+    }
+
+    private String batteryInfo() {
+        Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (i == null) return "غير متاح";
+        int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+        if (level < 0 || scale <= 0) return "غير متاح";
+        return (level * 100 / scale) + "%";
+    }
+
+    private String memoryInfo() {
+        ActivityManager am = (ActivityManager)getSystemService(ACTIVITY_SERVICE);
+        if (am == null) return "غير متاح";
+        ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+        am.getMemoryInfo(mi);
+        return formatBytes(mi.totalMem) + " إجمالي";
+    }
+
+    private String storageInfo() {
+        try {
+            android.os.StatFs s = new android.os.StatFs(getFilesDir().getAbsolutePath());
+            long total = s.getTotalBytes();
+            long free = s.getAvailableBytes();
+            return formatBytes(total - free) + " مستخدم من " + formatBytes(total);
+        } catch (Exception e) { return "غير متاح"; }
+    }
+
+    private String displayInfo() {
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(m);
+        return m.widthPixels + " × " + m.heightPixels + "  •  " + m.densityDpi + " dpi";
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes >= 1024L*1024*1024) return String.format(java.util.Locale.US, "%.1f GB", bytes/(1024.0*1024*1024));
+        return String.format(java.util.Locale.US, "%.0f MB", bytes/(1024.0*1024));
     }
 
     private void openSettings(String action) {
-        try {
-            startActivity(new Intent(action));
-        } catch (Exception e) {
-            Toast.makeText(this, "هذه الصفحة غير متاحة على هذا الجهاز", Toast.LENGTH_LONG).show();
+        try { startActivity(new Intent(action)); }
+        catch (Exception e) {
+            Toast.makeText(this, "هذا الخيار غير متاح على هذا الجهاز، افتح الإعدادات العامة.", Toast.LENGTH_LONG).show();
+            try { startActivity(new Intent(Settings.ACTION_SETTINGS)); } catch (Exception ignored) {}
         }
     }
 
-    private void openTestingMenu() {
-        try {
-            Intent intent = new Intent(Intent.ACTION_DIAL);
-            intent.setData(Uri.parse("tel:%2A%23%2A%234636%23%2A%23%2A"));
-            startActivity(intent);
-        } catch (Exception e) {
-            Toast.makeText(this, "قائمة الاختبار غير مدعومة أو محجوبة من الشركة المصنعة", Toast.LENGTH_LONG).show();
-        }
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        t.setGravity(Gravity.RIGHT);
+        t.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+        return t;
     }
 
-    private LinearLayout.LayoutParams matchWrap() {
-        return new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT);
+    private LinearLayout.LayoutParams match() {
+        return new LinearLayout.LayoutParams(-1, -2);
     }
-
-    private int dp(int value) {
-        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
-    }
+    private int dp(int n) { return (int)(n * getResources().getDisplayMetrics().density + 0.5f); }
 }
