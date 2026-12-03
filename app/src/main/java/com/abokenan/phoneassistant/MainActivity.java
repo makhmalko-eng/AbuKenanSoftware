@@ -10,6 +10,10 @@ import android.graphics.Typeface;
 import android.view.*;
 import android.widget.*;
 import android.text.TextUtils;
+import android.telephony.TelephonyManager;
+import android.telephony.PhoneStateListener;
+import android.telephony.SignalStrength;
+import android.content.pm.PackageManager;
 import java.io.File;
 
 public class MainActivity extends Activity {
@@ -58,7 +62,7 @@ public class MainActivity extends Activity {
         addInfoCard("الشاشة", displayInfo(), "دقة وكثافة الشاشة");
 
         addSection("مختبر الشبكات", "اختصارات آمنة إلى إعدادات أندرويد المتاحة");
-        addAction("حالة الاتصال", "عرض حالة اتصال الإنترنت", this::showNetwork);
+        addAction("فحص الشبكة الشامل", "SIM • المشغل • نوع الشبكة • التجوال • التغطية", this::showCellularDiagnostics);\n        addAction("حالة الاتصال", "فحص اتصال الإنترنت وWi-Fi وبيانات الهاتف", this::showNetwork);
         addAction("إعدادات نقاط الوصول APN", "إدارة أسماء نقاط الوصول", () -> openSettings(Settings.ACTION_APN_SETTINGS));
         addAction("شبكة الهاتف وSIM", "إعدادات شبكة الجوال", () -> openSettings(Settings.ACTION_NETWORK_OPERATOR_SETTINGS));
         addAction("الشبكة والإنترنت", "Wi-Fi والاتصالات", () -> openSettings(Settings.ACTION_WIRELESS_SETTINGS));
@@ -148,6 +152,87 @@ public class MainActivity extends Activity {
         new android.app.AlertDialog.Builder(this)
                 .setTitle("تشخيص الاتصال").setMessage(result)
                 .setPositiveButton("حسناً", null).show();
+    }
+
+
+    private void showCellularDiagnostics() {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.READ_PHONE_STATE") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.READ_PHONE_STATE"}, 410);
+            return;
+        }
+        try {
+            TelephonyManager tm = (TelephonyManager)getSystemService(TELEPHONY_SERVICE);
+            if (tm == null) { showDiagnostic("تعذر قراءة معلومات الهاتف."); return; }
+            String sim;
+            switch (tm.getSimState()) {
+                case TelephonyManager.SIM_STATE_READY: sim = "جاهزة"; break;
+                case TelephonyManager.SIM_STATE_ABSENT: sim = "غير موجودة"; break;
+                case TelephonyManager.SIM_STATE_PIN_REQUIRED: sim = "تحتاج PIN"; break;
+                case TelephonyManager.SIM_STATE_PUK_REQUIRED: sim = "تحتاج PUK"; break;
+                case TelephonyManager.SIM_STATE_NETWORK_LOCKED: sim = "مقفلة وتحتاج فتح الشبكة"; break;
+                default: sim = "غير معروفة أو غير متاحة";
+            }
+            String operator = tm.getNetworkOperatorName();
+            if (TextUtils.isEmpty(operator)) operator = "غير معروف";
+            String network = networkType(tm.getDataNetworkType());
+            String roaming = tm.isNetworkRoaming() ? "نعم" : "لا";
+            String report = "حالة SIM: " + sim
+                    + "\\nمشغل الشبكة: " + operator
+                    + "\\nنوع بيانات الشبكة: " + network
+                    + "\\nالتجوال: " + roaming
+                    + "\\nحالة قفل SIM/الشبكة: لا توفر واجهة أندرويد العامة حكماً موثوقاً على فتح القفل الرسمي أو إعادة القفل (Relock)."
+                    + "\\nملاحظة: قد تختلف البيانات حسب الشريحة والشركة وإصدار النظام.";
+            showDiagnostic(report);
+            if (Build.VERSION.SDK_INT >= 29) {
+                try {
+                    tm.listen(new PhoneStateListener() {
+                        @Override public void onSignalStrengthsChanged(SignalStrength s) {
+                            tm.listen(this, PhoneStateListener.LISTEN_NONE);
+                            String signal = "مستوى الإشارة: " + s.getLevel() + "/4";
+                            if (Build.VERSION.SDK_INT >= 29) signal += "\\nقوة الإشارة التقريبية: " + s.getDbm() + " dBm";
+                            showDiagnostic(report + "\\n" + signal);
+                        }
+                    }, PhoneStateListener.LISTEN_SIGNAL_STRENGTHS);
+                } catch (SecurityException ignored) {}
+            }
+        } catch (SecurityException e) {
+            showDiagnostic("لم يسمح النظام بقراءة معلومات الشريحة. تحقق من إذن الهاتف.");
+        } catch (Exception e) {
+            showDiagnostic("تعذر إكمال الفحص على هذا الجهاز.");
+        }
+    }
+
+    private String networkType(int type) {
+        switch (type) {
+            case TelephonyManager.NETWORK_TYPE_GPRS:
+            case TelephonyManager.NETWORK_TYPE_EDGE:
+            case TelephonyManager.NETWORK_TYPE_GSM: return "2G";
+            case TelephonyManager.NETWORK_TYPE_UMTS:
+            case TelephonyManager.NETWORK_TYPE_HSPA:
+            case TelephonyManager.NETWORK_TYPE_HSDPA:
+            case TelephonyManager.NETWORK_TYPE_HSUPA:
+            case TelephonyManager.NETWORK_TYPE_HSPAP:
+            case TelephonyManager.NETWORK_TYPE_TD_SCDMA: return "3G";
+            case TelephonyManager.NETWORK_TYPE_LTE: return "4G LTE";
+            case TelephonyManager.NETWORK_TYPE_NR: return "5G";
+            default: return "غير معروف / غير متصل";
+        }
+    }
+
+    private void showDiagnostic(String message) {
+        runOnUiThread(() -> new android.app.AlertDialog.Builder(this)
+                .setTitle("تقرير فحص الشبكة")
+                .setMessage(message)
+                .setPositiveButton("حسناً", null)
+                .show());
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 410) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) showCellularDiagnostics();
+            else showDiagnostic("لم يتم منح إذن قراءة حالة الهاتف؛ لا يمكن عرض تفاصيل SIM والشبكة.");
+        }
     }
 
     private String batteryInfo() {
