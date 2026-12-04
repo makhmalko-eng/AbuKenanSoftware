@@ -1,0 +1,28 @@
+{
+  "name": "Android 17 Inspired — Midnight Aurora",
+  "colors": {
+    "background": "#090E1C",
+    "surface": "#111A2B",
+    "surfaceVariant": "#1C2940",
+    "surfaceElevated": "#24334D",
+    "primary": "#8BD8FF",
+    "primaryContainer": "#164765",
+    "secondary": "#C4B7FF",
+    "secondaryContainer": "#39305F",
+    "tertiary": "#8DE4D1",
+    "accent": "#55C9E8",
+    "textPrimary": "#F2F6FF",
+    "textSecondary": "#B5C3D8",
+    "outline": "#536782",
+    "error": "#FFB4AB"
+  },
+  "shape": {
+    "iconCornerStyle": "rounded",
+    "widgetCornerStyle": "extra-rounded",
+    "quickPanelStyle": "dark translucent look where supported"
+  },
+  "notes_ar": [
+    "هذه ألوان إرشادية لإدخالها في Theme Park وليست ملف ثيم قابلًا للتثبيت مباشرة.",
+    "قد تختلف أسماء عناصر الألوان حسب إصدار Theme Park."
+  ]
+}
