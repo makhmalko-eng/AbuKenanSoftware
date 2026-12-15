@@ -1,0 +1,15 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+android {
+    namespace 'com.abukinan.networkchecker'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.abukinan.networkchecker'
+        minSdk 23
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+    }
+}
