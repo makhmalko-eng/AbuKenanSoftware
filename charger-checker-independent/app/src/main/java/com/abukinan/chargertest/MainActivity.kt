@@ -111,7 +111,7 @@ private fun ChargerHome(context: Context) {
     val current = reading.currentMa?.let { abs(it) }
     val watts = if (current != null && reading.voltage > 0) current * reading.voltage / 1000.0 else null
     val plug = when (reading.plugged) { 1 -> "شاحن كهربائي"; 2 -> "USB"; 4 -> "لاسلكي"; else -> if (reading.charging) "مصدر غير محدد" else "غير متصل" }
-    val health = when (reading.health) { 2 -> "جيدة"; 3 -> "مرتفعة الحرارة"; 4 -> "منخفضة"; 6 -> "باردة"; else -> "غير محددة" }
+    val health = when (reading.health) { 2 -> "جيدة"; 3 -> "مرتفعة الحرارة"; 4 -> "تالفة أو منخفضة جداً"; 5 -> "جهد مرتفع"; 6 -> "خلل غير محدد"; 7 -> "باردة"; else -> "غير محددة" }
 
     Surface(Modifier.fillMaxSize(), color = Beige) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
