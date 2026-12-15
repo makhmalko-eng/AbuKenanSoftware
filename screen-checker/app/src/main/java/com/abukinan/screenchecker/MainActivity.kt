@@ -61,6 +61,19 @@ private data class DeviceInfo(
     val refresh: Float
 )
 
+private data class DisplayReference(val label: String, val width: Int, val height: Int, val hz: Int)
+private fun referenceFor(model: String): DisplayReference? {
+    val m = model.uppercase()
+    return when {
+        m.contains("G998") || m.contains("S21 ULTRA") -> DisplayReference("Galaxy S21 Ultra", 1440, 3200, 120)
+        m.contains("S908") || m.contains("S22 ULTRA") -> DisplayReference("Galaxy S22 Ultra", 1440, 3088, 120)
+        m.contains("S918") || m.contains("S23 ULTRA") -> DisplayReference("Galaxy S23 Ultra", 1440, 3088, 120)
+        m.contains("S928") || m.contains("S24 ULTRA") -> DisplayReference("Galaxy S24 Ultra", 1440, 3120, 120)
+        m.contains("S938") || m.contains("S25 ULTRA") -> DisplayReference("Galaxy S25 Ultra", 1440, 3120, 120)
+        else -> null
+    }
+}
+
 private enum class Page { HOME, RESULTS, COLORS, TOUCH, UNIFORMITY }
 
 @Composable
@@ -186,10 +199,18 @@ private fun ResultsScreen(info: DeviceInfo, touchDone: Boolean, uniformDone: Boo
                 Divider(color = Color(0xFF355174))
                 Text("مطابقة المواصفات المرجعية", color = Color.White, fontWeight = FontWeight.Bold)
                 Text(
-                    if (knownFlagship) "تم التعرف على رمز موديل من عائلة Galaxy S21 Ultra. يلزم التحقق من رقم الطراز الكامل ومواصفات النسخة قبل المقارنة النهائية."
-                    else "لم تتوفر بعد مواصفات مرجعية مؤكدة لهذا الرمز داخل قاعدة البيانات المحلية.",
+                    when {
+                        !isSamsung -> "هذا التطبيق مخصص لهواتف Samsung Galaxy. الجهاز الحالي لا يعرّف نفسه على أنه Samsung."
+                        reference == null -> "لم تتوفر بعد مواصفات مرجعية محلية لهذا الطراز. أُدرجت بيانات الجهاز الفعلية أعلاه فقط."
+                        else -> "الموديل المرجعي: ${reference.label} — الدقة القصوى المرجعية ${reference.width} × ${reference.height} ومعدل تحديث يصل إلى ${reference.hz} Hz."
+                    },
                     color = Muted, fontSize = 13.sp
                 )
+                if (reference != null && isSamsung) {
+                    ResultLine("مطابقة الدقة القصوى", if (resolutionMatches) "مطابقة" else "غير مطابقة حالياً", resolutionMatches)
+                    ResultLine("معدل التحديث المرجعي", if (refreshMatches) "يصل إلى المرجع" else "أقل من المرجع", refreshMatches)
+                    Text("قد يخفض إعداد دقة الشاشة الدقة الحالية؛ عدم التطابق لا يعني أن الشاشة مقلدة.", color = Gold, fontSize = 11.sp)
+                }
             }
         }
         Spacer(Modifier.height(12.dp))
