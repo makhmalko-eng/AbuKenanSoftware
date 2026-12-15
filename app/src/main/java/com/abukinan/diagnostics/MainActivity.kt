@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.StatFs
+import android.telephony.TelephonyManager
 import android.provider.Settings
 import android.content.Context
 import android.hardware.Sensor
@@ -232,14 +233,42 @@ private fun readNetworkInfo(context: Context): String {
     return "نوع الاتصال: ${transports.joinToString(" + ")}\\nالإنترنت: $internet\\nتم التحقق من الوصول للإنترنت: $validated\\nالاتصال محسوب البيانات: $metered\\nVPN: $vpn\\n\\nملاحظة: Android لا يسمح للتطبيق العادي بقراءة كل تفاصيل الشبكة أو قوة إشارة الشريحة بدقة على جميع الأجهزة."
 }
 
+private fun simLockStatus(context: Context): String {
+    val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+    return when (tm.simState) {
+        TelephonyManager.SIM_STATE_NETWORK_LOCKED ->
+            "تم رصد حالة SIM_NETWORK_LOCKED. قد تكون الشريحة بحاجة إلى رمز فتح الشبكة."
+        TelephonyManager.SIM_STATE_READY ->
+            "الشريحة جاهزة للعمل. هذه النتيجة لا تثبت أن الهاتف مفتوح لجميع الشبكات."
+        TelephonyManager.SIM_STATE_ABSENT -> "لا توجد شريحة SIM في الجهاز."
+        TelephonyManager.SIM_STATE_PIN_REQUIRED -> "الشريحة تطلب رمز PIN؛ لا يمكن الحكم على قفل الشبكة الآن."
+        TelephonyManager.SIM_STATE_PUK_REQUIRED -> "الشريحة تطلب رمز PUK؛ لا يمكن الحكم على قفل الشبكة الآن."
+        TelephonyManager.SIM_STATE_NOT_READY -> "الشريحة غير جاهزة؛ أعد المحاولة بعد تسجيلها."
+        TelephonyManager.SIM_STATE_PERM_DISABLED -> "الشريحة معطلة؛ تواصل مع مشغل الشبكة."
+        else -> "حالة الشريحة غير معروفة على هذا الجهاز."
+    }
+}
+
 @Composable
 private fun NetworkPage() {
     val ctx = LocalContext.current
     var value by remember { mutableStateOf(readNetworkInfo(ctx)) }
+    var simValue by remember { mutableStateOf(simLockStatus(ctx)) }
     Column {
         InfoCard("فحص الشبكة والاتصال", value)
-        Button(onClick = { value = readNetworkInfo(ctx) },
-            colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Brown)) {
+        InfoCard("فحص مؤشرات قفل الشريحة", simValue)
+        InfoCard(
+            "هل الهاتف مفتوح الشبكة رسمياً؟",
+            "لا يمكن تأكيد حالة Network Lock بشكل نهائي عبر واجهات Android العامة. إذا كانت الشريحة جاهزة فهذا مؤشر فقط، وليس شهادة فتح رسمي. للتأكد جرّب شريحة فعّالة من مشغل آخر، ثم اطلب تأكيد IMEI من شركة الاتصالات الأصلية أو جهة معتمدة."
+        )
+        InfoCard(
+            "حدود الفحص",
+            "هذا الفحص لا يفك قفل الشبكة ولا يتجاوز حماية المشغل. بعض الشركات لا تعرض حالة القفل للنظام، وقد تختلف النتيجة حسب الطراز وإصدار البرنامج."
+        )
+        Button(onClick = {
+            value = readNetworkInfo(ctx)
+            simValue = simLockStatus(ctx)
+        }, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Brown)) {
             Text("إعادة الفحص")
         }
         Spacer(Modifier.height(8.dp))
