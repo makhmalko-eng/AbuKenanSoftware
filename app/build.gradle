@@ -4,7 +4,7 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
 }
 android {
-    namespace 'com.abukinan.diagnostics'
+    namespace 'com.abukinan.networklockchecker'
     compileSdk 35
     defaultConfig {
         applicationId 'com.abukinan.networklockchecker'
