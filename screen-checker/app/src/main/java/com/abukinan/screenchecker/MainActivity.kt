@@ -185,7 +185,10 @@ private fun InfoLine(label: String, value: String) {
 
 @Composable
 private fun ResultsScreen(info: DeviceInfo, touchDone: Boolean, uniformDone: Boolean, onBack: () -> Unit) {
-    val knownFlagship = info.model.uppercase().contains("G998") || info.model.uppercase().contains("S21 ULTRA")
+    val reference = referenceFor(info.model)
+    val isSamsung = info.manufacturer.equals("samsung", ignoreCase = true)
+    val resolutionMatches = reference != null && info.width == reference.width && info.height == reference.height
+    val refreshMatches = reference != null && info.refresh >= reference.hz - 1f
     ScreenBackground {
         Text("نتيجة الفحص والتحليل", color = Gold, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text("بيانات قرأها التطبيق من نظام الهاتف", color = Muted, fontSize = 13.sp)
