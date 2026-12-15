@@ -4,7 +4,7 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <application
         android:allowBackup="false"
-        android:label="أبوكنان للبرمجيات وخدمات الجوال"
+        android:label="أبو كنان - فحص قفل الشبكة"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:supportsRtl="true">
         <activity
