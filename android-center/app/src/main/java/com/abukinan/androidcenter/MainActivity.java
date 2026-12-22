@@ -107,10 +107,10 @@ public class MainActivity extends Activity {
 
 
     private String copyrightNotice() {
-        return "© 2026 أبو كنان للبرمجيات وخدمات الجوال\\n"
-            + "اسم التطبيق: أبو كنان – مركز أدوات وفحص أندرويد\\n"
-            + "الإصدار: 0.2.0\\n\\n"
-            + "هذا التطبيق وعلامته وتصميم واجهته ومحتوياته الأصلية منسوبة إلى أبو كنان للبرمجيات وخدمات الجوال. جميع الحقوق محفوظة لصاحب المشروع، مع مراعاة تراخيص أي مكتبات أو مكونات خارجية تُستخدم مستقبلاً.\\n\\n"
+        return "© 2026 أبو كنان للبرمجيات وخدمات الجوال\n"
+            + "اسم التطبيق: أبو كنان – مركز أدوات وفحص أندرويد\n"
+            + "الإصدار: 0.2.0\n\n"
+            + "هذا التطبيق وعلامته وتصميم واجهته ومحتوياته الأصلية منسوبة إلى أبو كنان للبرمجيات وخدمات الجوال. جميع الحقوق محفوظة لصاحب المشروع، مع مراعاة تراخيص أي مكتبات أو مكونات خارجية تُستخدم مستقبلاً.\n\n"
             + "لا يعني هذا الإشعار امتلاك حقوق Android أو Samsung أو أسماء وعلامات الشركات الأخرى.";
     }
 
@@ -220,7 +220,12 @@ public class MainActivity extends Activity {
         s.append("\nتوفر الإنترنت: ").append(internet ? "الشبكة تعلن توفر الإنترنت" : "غير متاح/غير معلن");
         s.append("\nالتحقق من الوصول للإنترنت: ").append(validated ? "نجح تحقق أندرويد" : "لم ينجح تحقق أندرويد");
         s.append("\nالاتصال غير محدود البيانات: ").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ? "نعم" : "لا أو غير معروف");
-        s.append("\nالاتصال موفر للطاقة: ").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) ? "غير متجول حسب النظام" : "قد يكون متجولاً أو غير محدد");
+        s.append("\nحالة التجوال: ");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            s.append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) ? "غير متجول حسب النظام" : "قد يكون متجولاً أو غير محدد");
+        } else {
+            s.append("غير متاحة في إصدار أندرويد هذا");
+        }
         s.append("\n\nهذه قراءة لحالة اتصال أندرويد، ولا تكشف قفل شركة الاتصالات أو تضمن تفعيل VoLTE.");
         return s.toString();
     }
