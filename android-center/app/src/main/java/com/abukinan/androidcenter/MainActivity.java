@@ -21,7 +21,6 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.io.File;
 import java.util.Locale;
 
 public class MainActivity extends Activity {
@@ -94,10 +93,25 @@ public class MainActivity extends Activity {
         addCard(page, "فحص الإشعارات", "أدوات تشخيص قيود الإشعارات", "notifications");
         addCard(page, "التقارير", "تجهيز تقارير قابلة للحفظ والمشاركة", "reports");
 
-        TextView note = text("الإصدار التمهيدي 0.1.1 • النتائج المعروضة من واجهات أندرويد الفعلية.", 12, brown2, false);
+        TextView note = text("الإصدار 0.2.0 • النتائج المعروضة من واجهات أندرويد الفعلية.", 12, brown2, false);
         note.setPadding(4, 18, 4, 6);
         page.addView(note);
+
+        TextView rights = text("© 2026 أبو كنان للبرمجيات وخدمات الجوال • حقوق الملكية", 12, brown2, true);
+        rights.setGravity(Gravity.CENTER);
+        rights.setPadding(4, 14, 4, 12);
+        rights.setOnClickListener(v -> showResult("حقوق الملكية", copyrightNotice()));
+        page.addView(rights);
         setContentView(scroll);
+    }
+
+
+    private String copyrightNotice() {
+        return "© 2026 أبو كنان للبرمجيات وخدمات الجوال\\n"
+            + "اسم التطبيق: أبو كنان – مركز أدوات وفحص أندرويد\\n"
+            + "الإصدار: 0.2.0\\n\\n"
+            + "هذا التطبيق وعلامته وتصميم واجهته ومحتوياته الأصلية منسوبة إلى أبو كنان للبرمجيات وخدمات الجوال. جميع الحقوق محفوظة لصاحب المشروع، مع مراعاة تراخيص أي مكتبات أو مكونات خارجية تُستخدم مستقبلاً.\\n\\n"
+            + "لا يعني هذا الإشعار امتلاك حقوق Android أو Samsung أو أسماء وعلامات الشركات الأخرى.";
     }
 
     private void addCard(LinearLayout parent, String title, String desc, String key) {
