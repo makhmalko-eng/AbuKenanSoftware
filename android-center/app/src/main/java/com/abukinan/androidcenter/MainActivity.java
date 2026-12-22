@@ -1,7 +1,14 @@
 package com.abukinan.androidcenter;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ActivityManager;
 import android.os.Bundle;
+import android.os.BatteryManager;
+import android.os.Build;
+import android.os.StatFs;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -10,7 +17,8 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import android.widget.Toast;
+import java.io.File;
+import java.util.Locale;
 
 public class MainActivity extends Activity {
     private final int brown = Color.rgb(48, 34, 27);
@@ -73,16 +81,16 @@ public class MainActivity extends Activity {
         intro.setPadding(2, 22, 2, 12);
         page.addView(intro);
 
-        addCard(page, "معلومات الجهاز", "الموديل • النظام • الذاكرة • التخزين", "device");
-        addCard(page, "فحص البطارية", "مستوى الشحن • الحرارة • الحالة المتاحة", "battery");
-        addCard(page, "تحليل التطبيقات", "الصلاحيات • معلومات الحزمة • مؤشرات تقنية", "apps");
-        addCard(page, "إدارة التطبيقات", "عرض التطبيقات والبحث والتصنيف", "manage");
-        addCard(page, "فحص الأمان", "مراجعة الصلاحيات ومؤشرات المخاطر", "security");
-        addCard(page, "تشخيص الشبكة", "الاتصال • الشريحة • معلومات الشبكة المتاحة", "network");
-        addCard(page, "فحص الإشعارات", "مراجعة بعض أسباب تأخر الإشعارات", "notifications");
+        addCard(page, "معلومات الجهاز", "قراءة مباشرة لمواصفات الهاتف والذاكرة والتخزين", "device");
+        addCard(page, "فحص البطارية", "قراءة مستوى الشحن والحرارة والجهد والحالة", "battery");
+        addCard(page, "تحليل التطبيقات", "معلومات الحزم وإصداراتها وصلاحياتها", "apps");
+        addCard(page, "إدارة التطبيقات", "قائمة التطبيقات — إجراءات الإدارة المتقدمة لاحقاً", "manage");
+        addCard(page, "فحص الأمان", "مراجعة مؤشرات الأمان والصلاحيات", "security");
+        addCard(page, "تشخيص الشبكة", "حالة الاتصال ومعلومات الشبكة المتاحة", "network");
+        addCard(page, "فحص الإشعارات", "أدوات تشخيص قيود الإشعارات", "notifications");
         addCard(page, "التقارير", "تجهيز تقارير قابلة للحفظ والمشاركة", "reports");
 
-        TextView note = text("الإصدار التمهيدي 0.1.0  •  بعض الأدوات المتقدمة ستحتاج إلى Shizuku أو صلاحيات ADB.", 12, brown2, false);
+        TextView note = text("الإصدار التمهيدي 0.1.1 • النتائج المعروضة من واجهات أندرويد الفعلية.", 12, brown2, false);
         note.setPadding(4, 18, 4, 6);
         page.addView(note);
         setContentView(scroll);
@@ -97,14 +105,109 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, 7, 0, 7);
         card.setLayoutParams(lp);
-
-        TextView heading = text("◈  " + title, 17, brown, true);
+        card.addView(text("◈  " + title, 17, brown, true));
         TextView detail = text(desc, 12, Color.rgb(115, 101, 89), false);
         detail.setPadding(0, 5, 0, 0);
-        card.addView(heading);
         card.addView(detail);
-        card.setOnClickListener(v -> Toast.makeText(this,
-            "قسم " + title + " — سيتم تفعيل الفحص الفعلي في المرحلة التالية.", Toast.LENGTH_SHORT).show());
+        card.setOnClickListener(v -> openTool(key, title));
         parent.addView(card);
+    }
+
+    private void openTool(String key, String title) {
+        if ("device".equals(key)) showResult(title, deviceReport());
+        else if ("battery".equals(key)) showResult(title, batteryReport());
+        else {
+            showResult(title, "هذه الوحدة لم تُفعّل بعد. لن يعرض التطبيق نتيجة تجريبية أو يدّعي تنفيذ فحص غير موجود. ستُضاف الوظيفة الفعلية مع بيان الصلاحيات المطلوبة وحدود إصدار أندرويد.");
+        }
+    }
+
+    private void showResult(String title, String body) {
+        new AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(body)
+            .setPositiveButton("إغلاق", (d, w) -> d.dismiss())
+            .show();
+    }
+
+    private String deviceReport() {
+        StringBuilder s = new StringBuilder();
+        s.append("الشركة: ").append(Build.MANUFACTURER).append("\n");
+        s.append("الطراز: ").append(Build.MODEL).append("\n");
+        s.append("اسم الجهاز: ").append(Build.DEVICE).append("\n");
+        s.append("إصدار أندرويد: ").append(Build.VERSION.RELEASE).append("\n");
+        s.append("مستوى API: ").append(Build.VERSION.SDK_INT).append("\n");
+        s.append("البصمة: ").append(Build.FINGERPRINT).append("\n");
+        try {
+            ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            am.getMemoryInfo(mi);
+            s.append("\nالذاكرة RAM الكلية: ").append(formatBytes(mi.totalMem));
+            s.append("\nالذاكرة RAM المتاحة: ").append(formatBytes(mi.availMem));
+        } catch (Exception e) {
+            s.append("\nتعذر قراءة الذاكرة: ").append(e.getClass().getSimpleName());
+        }
+        try {
+            StatFs fs = new StatFs(android.os.Environment.getDataDirectory().getPath());
+            long total = fs.getBlockCountLong() * fs.getBlockSizeLong();
+            long free = fs.getAvailableBlocksLong() * fs.getBlockSizeLong();
+            s.append("\n\nمساحة التخزين الداخلية: ").append(formatBytes(total));
+            s.append("\nالمتاح: ").append(formatBytes(free));
+            s.append("\nالمستخدم تقريباً: ").append(formatBytes(total - free));
+        } catch (Exception e) {
+            s.append("\nتعذر قراءة التخزين: ").append(e.getClass().getSimpleName());
+        }
+        return s.toString();
+    }
+
+    private String batteryReport() {
+        Intent battery = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (battery == null) return "تعذر الحصول على بيانات البطارية من النظام حالياً.";
+        int level = battery.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+        int scale = battery.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+        int pct = (level >= 0 && scale > 0) ? Math.round(level * 100f / scale) : -1;
+        int temp = battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Integer.MIN_VALUE);
+        int voltage = battery.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1);
+        int status = battery.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+        int health = battery.getIntExtra(BatteryManager.EXTRA_HEALTH, -1);
+        int plugged = battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
+        StringBuilder s = new StringBuilder();
+        s.append("مستوى الشحن: ").append(pct >= 0 ? pct + "%" : "غير متاح");
+        s.append("\nدرجة الحرارة: ").append(temp != Integer.MIN_VALUE ? String.format(Locale.US, "%.1f °م", temp / 10f) : "غير متاحة");
+        s.append("\nالجهد: ").append(voltage >= 0 ? voltage + " mV" : "غير متاح");
+        s.append("\nالحالة: ").append(batteryStatus(status));
+        s.append("\nالصحة المعلنة من النظام: ").append(batteryHealth(health));
+        s.append("\nمصدر الطاقة: ").append(plugged == 0 ? "البطارية" : "موصول بمصدر طاقة");
+        s.append("\n\nتنبيه: هذه قراءات النظام الحية، ولا تثبت وحدها السعة الفعلية أو أصالة البطارية.");
+        return s.toString();
+    }
+
+    private String batteryStatus(int v) {
+        switch (v) {
+            case BatteryManager.BATTERY_STATUS_CHARGING: return "قيد الشحن";
+            case BatteryManager.BATTERY_STATUS_DISCHARGING: return "تفريغ";
+            case BatteryManager.BATTERY_STATUS_FULL: return "ممتلئة";
+            case BatteryManager.BATTERY_STATUS_NOT_CHARGING: return "لا تشحن حالياً";
+            default: return "غير معروف";
+        }
+    }
+
+    private String batteryHealth(int v) {
+        switch (v) {
+            case BatteryManager.BATTERY_HEALTH_GOOD: return "جيدة حسب النظام";
+            case BatteryManager.BATTERY_HEALTH_OVERHEAT: return "حرارة مرتفعة";
+            case BatteryManager.BATTERY_HEALTH_DEAD: return "ضعيفة جداً";
+            case BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE: return "جهد مرتفع";
+            case BatteryManager.BATTERY_HEALTH_COLD: return "باردة";
+            default: return "غير محددة من النظام";
+        }
+    }
+
+    private String formatBytes(long bytes) {
+        if (bytes < 1024) return bytes + " B";
+        double value = bytes;
+        String[] units = {"KB", "MB", "GB", "TB"};
+        int i = -1;
+        do { value /= 1024.0; i++; } while (value >= 1024 && i < units.length - 1);
+        return String.format(Locale.US, "%.2f %s", value, units[i]);
     }
 }
