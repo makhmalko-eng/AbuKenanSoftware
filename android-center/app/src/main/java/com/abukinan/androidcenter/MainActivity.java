@@ -203,11 +203,11 @@ public class MainActivity extends Activity {
         else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) s.append("Ethernet");
         else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) s.append("Bluetooth");
         else s.append("نوع آخر أو غير محدد");
-        s.append("\\nتوفر الإنترنت: ").append(internet ? "الشبكة تعلن توفر الإنترنت" : "غير متاح/غير معلن");
-        s.append("\\nالتحقق من الوصول للإنترنت: ").append(validated ? "نجح تحقق أندرويد" : "لم ينجح تحقق أندرويد");
-        s.append("\\nالاتصال غير محدود البيانات: ").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ? "نعم" : "لا أو غير معروف");
-        s.append("\\nالاتصال موفر للطاقة: ").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) ? "غير متجول حسب النظام" : "قد يكون متجولاً أو غير محدد");
-        s.append("\\n\nهذه قراءة لحالة اتصال أندرويد، ولا تكشف قفل شركة الاتصالات أو تضمن تفعيل VoLTE.");
+        s.append("\nتوفر الإنترنت: ").append(internet ? "الشبكة تعلن توفر الإنترنت" : "غير متاح/غير معلن");
+        s.append("\nالتحقق من الوصول للإنترنت: ").append(validated ? "نجح تحقق أندرويد" : "لم ينجح تحقق أندرويد");
+        s.append("\nالاتصال غير محدود البيانات: ").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ? "نعم" : "لا أو غير معروف");
+        s.append("\nالاتصال موفر للطاقة: ").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) ? "غير متجول حسب النظام" : "قد يكون متجولاً أو غير محدد");
+        s.append("\n\nهذه قراءة لحالة اتصال أندرويد، ولا تكشف قفل شركة الاتصالات أو تضمن تفعيل VoLTE.");
         return s.toString();
     }
 
