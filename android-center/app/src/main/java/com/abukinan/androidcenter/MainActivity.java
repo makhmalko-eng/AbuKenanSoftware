@@ -97,6 +97,51 @@ public class MainActivity extends Activity {
         note.setPadding(4, 18, 4, 6);
         page.addView(note);
 
+        LinearLayout contactCard = new LinearLayout(this);
+        contactCard.setOrientation(LinearLayout.VERTICAL);
+        contactCard.setPadding(18, 16, 18, 16);
+        contactCard.setBackground(shape(Color.WHITE, 20));
+        LinearLayout.LayoutParams contactLp = new LinearLayout.LayoutParams(-1, -2);
+        contactLp.setMargins(0, 12, 0, 8);
+        contactCard.setLayoutParams(contactLp);
+
+        TextView contactTitle = text("تواصل مع المطور", 17, brown, true);
+        contactCard.addView(contactTitle);
+        TextView developer = text("المطور: أبو كنان", 14, brown2, true);
+        developer.setPadding(0, 8, 0, 4);
+        contactCard.addView(developer);
+
+        TextView phone = text("+967 775 181 877", 17, ink, true);
+        phone.setTextDirection(View.TEXT_DIRECTION_LTR);
+        phone.setGravity(Gravity.CENTER);
+        phone.setPadding(4, 6, 4, 10);
+        contactCard.addView(phone);
+
+        LinearLayout contactActions = new LinearLayout(this);
+        contactActions.setOrientation(LinearLayout.HORIZONTAL);
+        contactActions.setGravity(Gravity.CENTER);
+        contactActions.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+
+        TextView whatsapp = text("◉  واتساب", 14, Color.WHITE, true);
+        whatsapp.setGravity(Gravity.CENTER);
+        whatsapp.setPadding(18, 11, 18, 11);
+        whatsapp.setBackground(shape(Color.rgb(37, 170, 91), 14));
+        LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        actionLp.setMargins(4, 0, 4, 0);
+        contactActions.addView(whatsapp, actionLp);
+        whatsapp.setOnClickListener(v -> openWhatsApp());
+
+        TextView call = text("☎  اتصال", 14, Color.WHITE, true);
+        call.setGravity(Gravity.CENTER);
+        call.setPadding(18, 11, 18, 11);
+        call.setBackground(shape(brown2, 14));
+        LinearLayout.LayoutParams callLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        callLp.setMargins(4, 0, 4, 0);
+        contactActions.addView(call, callLp);
+        call.setOnClickListener(v -> dialDeveloper());
+        contactCard.addView(contactActions);
+        page.addView(contactCard);
+
         TextView rights = text("© 2026 أبو كنان للبرمجيات وخدمات الجوال • حقوق الملكية", 12, brown2, true);
         rights.setGravity(Gravity.CENTER);
         rights.setPadding(4, 14, 4, 12);
@@ -106,9 +151,32 @@ public class MainActivity extends Activity {
     }
 
 
+
+    private void openWhatsApp() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW,
+                android.net.Uri.parse("https://wa.me/967775181877"));
+            startActivity(intent);
+        } catch (Exception e) {
+            showResult("واتساب", "تعذر فتح رابط واتساب على هذا الجهاز.");
+        }
+    }
+
+    private void dialDeveloper() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_DIAL,
+                android.net.Uri.parse("tel:+967775181877"));
+            startActivity(intent);
+        } catch (Exception e) {
+            showResult("الاتصال", "تعذر فتح تطبيق الاتصال على هذا الجهاز.");
+        }
+    }
+
     private String copyrightNotice() {
         return "© 2026 أبو كنان للبرمجيات وخدمات الجوال\n"
             + "اسم التطبيق: أبو كنان – مركز أدوات وفحص أندرويد\n"
+            + "المطور: أبو كنان\n"
+            + "للتواصل: +967 775 181 877\n"
             + "الإصدار: 0.2.0\n\n"
             + "هذا التطبيق وعلامته وتصميم واجهته ومحتوياته الأصلية منسوبة إلى أبو كنان للبرمجيات وخدمات الجوال. جميع الحقوق محفوظة لصاحب المشروع، مع مراعاة تراخيص أي مكتبات أو مكونات خارجية تُستخدم مستقبلاً.\n\n"
             + "لا يعني هذا الإشعار امتلاك حقوق Android أو Samsung أو أسماء وعلامات الشركات الأخرى.";
