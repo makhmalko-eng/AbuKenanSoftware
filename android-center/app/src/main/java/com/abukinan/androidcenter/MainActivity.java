@@ -9,6 +9,10 @@ import android.os.Build;
 import android.os.StatFs;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -116,6 +120,7 @@ public class MainActivity extends Activity {
     private void openTool(String key, String title) {
         if ("device".equals(key)) showResult(title, deviceReport());
         else if ("battery".equals(key)) showResult(title, batteryReport());
+        else if ("network".equals(key)) showResult(title, networkReport());
         else {
             showResult(title, "هذه الوحدة لم تُفعّل بعد. لن يعرض التطبيق نتيجة تجريبية أو يدّعي تنفيذ فحص غير موجود. ستُضاف الوظيفة الفعلية مع بيان الصلاحيات المطلوبة وحدود إصدار أندرويد.");
         }
@@ -178,6 +183,31 @@ public class MainActivity extends Activity {
         s.append("\nالصحة المعلنة من النظام: ").append(batteryHealth(health));
         s.append("\nمصدر الطاقة: ").append(plugged == 0 ? "البطارية" : "موصول بمصدر طاقة");
         s.append("\n\nتنبيه: هذه قراءات النظام الحية، ولا تثبت وحدها السعة الفعلية أو أصالة البطارية.");
+        return s.toString();
+    }
+
+
+    private String networkReport() {
+        StringBuilder s = new StringBuilder();
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return "خدمة الاتصال غير متاحة على هذا الجهاز.";
+        Network active = cm.getActiveNetwork();
+        if (active == null) return "لا يوجد اتصال شبكة نشط حالياً.";
+        NetworkCapabilities caps = cm.getNetworkCapabilities(active);
+        if (caps == null) return "تعذر قراءة خصائص الاتصال النشط.";
+        boolean internet = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        boolean validated = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        s.append("نوع الاتصال: ");
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) s.append("Wi-Fi");
+        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) s.append("بيانات الهاتف");
+        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) s.append("Ethernet");
+        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_BLUETOOTH)) s.append("Bluetooth");
+        else s.append("نوع آخر أو غير محدد");
+        s.append("\\nتوفر الإنترنت: ").append(internet ? "الشبكة تعلن توفر الإنترنت" : "غير متاح/غير معلن");
+        s.append("\\nالتحقق من الوصول للإنترنت: ").append(validated ? "نجح تحقق أندرويد" : "لم ينجح تحقق أندرويد");
+        s.append("\\nالاتصال غير محدود البيانات: ").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) ? "نعم" : "لا أو غير معروف");
+        s.append("\\nالاتصال موفر للطاقة: ").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_ROAMING) ? "غير متجول حسب النظام" : "قد يكون متجولاً أو غير محدد");
+        s.append("\\n\nهذه قراءة لحالة اتصال أندرويد، ولا تكشف قفل شركة الاتصالات أو تضمن تفعيل VoLTE.");
         return s.toString();
     }
 
